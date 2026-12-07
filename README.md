@@ -128,3 +128,7 @@ Inspired by the **Rainbow Folders** extension for Visual Studio.
 ## License
 
 MIT
+
+---
+
+**Links:** [Repository](https://github.com/ahoy-c/rainbow-folder-icons) · [Issues](https://github.com/ahoy-c/rainbow-folder-icons/issues) · [Download .vsix](https://github.com/ahoy-c/rainbow-folder-icons/releases/latest)

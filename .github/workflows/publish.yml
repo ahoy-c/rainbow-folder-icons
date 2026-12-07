@@ -1,9 +1,17 @@
 name: Publish to Visual Studio Marketplace
 
-# Требуется Trusted Publishing policy в Marketplace:
-#   Manage Publishers -> publisher -> Trusted Publishing -> Create
-#   Repository owner: ahoy-c | Repository: rainbow-folder-icons
-#   Workflow: publish.yml | Environment: (пусто)
+# Публикация без PAT через Trusted Publishing (OIDC).
+#
+# Один раз настроить в Marketplace:
+#   https://marketplace.visualstudio.com/manage -> publisher ahoy-c -> Trusted Publishing -> Create
+#   Policy name: Release workflow
+#   Repository owner: ahoy-c
+#   Repository: rainbow-folder-icons
+#   Workflow: publish.yml
+#   Environment: (пусто)
+#
+# Дальше публикация = пуш тега:
+#   git tag v1.0.1 && git push origin v1.0.1
 
 on:
   push:
@@ -15,7 +23,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
@@ -24,11 +32,20 @@ jobs:
         with:
           node-version: 22
 
-      - name: Package and publish (Trusted Publishing, no PAT)
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          echo "Publishing version $VERSION"
+
+      - name: Publish
         run: npx --yes @vscode/vsce@latest publish --oidc --no-dependencies
 
       - name: Upload VSIX artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: vsix
           path: '*.vsix'
+          if-no-files-found: warn
