@@ -3782,60 +3782,6 @@
     },
     "folder-root-open": {
       "iconPath": "../vendor/icons/folder-root-open.svg"
-    },
-    "rainbow-secure-f9a825": {
-      "iconPath": "./icons/folder-secure-f9a825.svg"
-    },
-    "rainbow-secure-f9a825-open": {
-      "iconPath": "./icons/folder-secure-f9a825-open.svg"
-    },
-    "rainbow-core-1976d2": {
-      "iconPath": "./icons/folder-core-1976d2.svg"
-    },
-    "rainbow-core-1976d2-open": {
-      "iconPath": "./icons/folder-core-1976d2-open.svg"
-    },
-    "rainbow-folder-1976d2": {
-      "iconPath": "./icons/folder-folder-1976d2.svg"
-    },
-    "rainbow-folder-1976d2-open": {
-      "iconPath": "./icons/folder-folder-1976d2-open.svg"
-    },
-    "rainbow-features-689f38": {
-      "iconPath": "./icons/folder-features-689f38.svg"
-    },
-    "rainbow-features-689f38-open": {
-      "iconPath": "./icons/folder-features-689f38-open.svg"
-    },
-    "rainbow-folder-689f38": {
-      "iconPath": "./icons/folder-folder-689f38.svg"
-    },
-    "rainbow-folder-689f38-open": {
-      "iconPath": "./icons/folder-folder-689f38-open.svg"
-    },
-    "rainbow-folder-f9a825": {
-      "iconPath": "./icons/folder-folder-f9a825.svg"
-    },
-    "rainbow-folder-f9a825-open": {
-      "iconPath": "./icons/folder-folder-f9a825-open.svg"
-    },
-    "rainbow-server-fbc02d": {
-      "iconPath": "./icons/folder-server-fbc02d.svg"
-    },
-    "rainbow-server-fbc02d-open": {
-      "iconPath": "./icons/folder-server-fbc02d-open.svg"
-    },
-    "rainbow-folder-fbc02d": {
-      "iconPath": "./icons/folder-folder-fbc02d.svg"
-    },
-    "rainbow-folder-fbc02d-open": {
-      "iconPath": "./icons/folder-folder-fbc02d-open.svg"
-    },
-    "rainbow-migrations-ec407a": {
-      "iconPath": "./icons/folder-migrations-ec407a.svg"
-    },
-    "rainbow-migrations-ec407a-open": {
-      "iconPath": "./icons/folder-migrations-ec407a-open.svg"
     }
   },
   "folderNames": {
@@ -5094,7 +5040,7 @@
     "_storage": "folder-database",
     "-storage": "folder-database",
     "__storage__": "folder-database",
-    "migrations": "rainbow-migrations-ec407a",
+    "migrations": "folder-migrations",
     ".migrations": "folder-migrations",
     "_migrations": "folder-migrations",
     "-migrations": "folder-migrations",
@@ -5924,7 +5870,7 @@
     "_inventories": "folder-server",
     "-inventories": "folder-server",
     "__inventories__": "folder-server",
-    "infrastructure": "rainbow-server-fbc02d",
+    "infrastructure": "folder-server",
     ".infrastructure": "folder-server",
     "_infrastructure": "folder-server",
     "-infrastructure": "folder-server",
@@ -8053,7 +7999,7 @@
     "_feature": "folder-features",
     "-feature": "folder-features",
     "__feature__": "folder-features",
-    "features": "rainbow-features-689f38",
+    "features": "folder-features",
     ".features": "folder-features",
     "_features": "folder-features",
     "-features": "folder-features",
@@ -8193,7 +8139,7 @@
     "_policy": "folder-policy",
     "-policy": "folder-policy",
     "__policy__": "folder-policy",
-    "policies": "rainbow-folder-f9a825",
+    "policies": "folder-policy",
     ".policies": "folder-policy",
     "_policies": "folder-policy",
     "-policies": "folder-policy",
@@ -8532,18 +8478,7 @@
     ".redislabs": "folder-redis",
     "_redislabs": "folder-redis",
     "-redislabs": "folder-redis",
-    "__redislabs__": "folder-redis",
-    "authorization": "rainbow-secure-f9a825",
-    "domain": "rainbow-core-1976d2",
-    "valueobjects": "rainbow-folder-1976d2",
-    "login": "rainbow-folder-689f38",
-    "entities": "rainbow-folder-1976d2",
-    "createrecipe": "rainbow-folder-689f38",
-    "deleterecipe": "rainbow-folder-689f38",
-    "getrecipebyid": "rainbow-folder-689f38",
-    "getrecipelist": "rainbow-folder-689f38",
-    "updaterecipe": "rainbow-folder-689f38",
-    "persistence": "rainbow-folder-fbc02d"
+    "__redislabs__": "folder-redis"
   },
   "folderNamesExpanded": {
     "swift": "folder-swift-open",
@@ -9801,7 +9736,7 @@
     "_storage": "folder-database-open",
     "-storage": "folder-database-open",
     "__storage__": "folder-database-open",
-    "migrations": "rainbow-migrations-ec407a-open",
+    "migrations": "folder-migrations-open",
     ".migrations": "folder-migrations-open",
     "_migrations": "folder-migrations-open",
     "-migrations": "folder-migrations-open",
@@ -10631,7 +10566,7 @@
     "_inventories": "folder-server-open",
     "-inventories": "folder-server-open",
     "__inventories__": "folder-server-open",
-    "infrastructure": "rainbow-server-fbc02d-open",
+    "infrastructure": "folder-server-open",
     ".infrastructure": "folder-server-open",
     "_infrastructure": "folder-server-open",
     "-infrastructure": "folder-server-open",
@@ -12760,7 +12695,7 @@
     "_feature": "folder-features-open",
     "-feature": "folder-features-open",
     "__feature__": "folder-features-open",
-    "features": "rainbow-features-689f38-open",
+    "features": "folder-features-open",
     ".features": "folder-features-open",
     "_features": "folder-features-open",
     "-features": "folder-features-open",
@@ -12900,7 +12835,7 @@
     "_policy": "folder-policy-open",
     "-policy": "folder-policy-open",
     "__policy__": "folder-policy-open",
-    "policies": "rainbow-folder-f9a825-open",
+    "policies": "folder-policy-open",
     ".policies": "folder-policy-open",
     "_policies": "folder-policy-open",
     "-policies": "folder-policy-open",
@@ -13239,18 +13174,7 @@
     ".redislabs": "folder-redis-open",
     "_redislabs": "folder-redis-open",
     "-redislabs": "folder-redis-open",
-    "__redislabs__": "folder-redis-open",
-    "authorization": "rainbow-secure-f9a825-open",
-    "domain": "rainbow-core-1976d2-open",
-    "valueobjects": "rainbow-folder-1976d2-open",
-    "login": "rainbow-folder-689f38-open",
-    "entities": "rainbow-folder-1976d2-open",
-    "createrecipe": "rainbow-folder-689f38-open",
-    "deleterecipe": "rainbow-folder-689f38-open",
-    "getrecipebyid": "rainbow-folder-689f38-open",
-    "getrecipelist": "rainbow-folder-689f38-open",
-    "updaterecipe": "rainbow-folder-689f38-open",
-    "persistence": "rainbow-folder-fbc02d-open"
+    "__redislabs__": "folder-redis-open"
   },
   "rootFolderNames": {},
   "rootFolderNamesExpanded": {},
@@ -17043,22 +16967,7 @@
       ".cursor": "folder-cursor_light",
       "_cursor": "folder-cursor_light",
       "-cursor": "folder-cursor_light",
-      "__cursor__": "folder-cursor_light",
-      "authorization": "rainbow-secure-f9a825",
-      "domain": "rainbow-core-1976d2",
-      "valueobjects": "rainbow-folder-1976d2",
-      "features": "rainbow-features-689f38",
-      "login": "rainbow-folder-689f38",
-      "policies": "rainbow-folder-f9a825",
-      "entities": "rainbow-folder-1976d2",
-      "createrecipe": "rainbow-folder-689f38",
-      "deleterecipe": "rainbow-folder-689f38",
-      "getrecipebyid": "rainbow-folder-689f38",
-      "getrecipelist": "rainbow-folder-689f38",
-      "updaterecipe": "rainbow-folder-689f38",
-      "infrastructure": "rainbow-server-fbc02d",
-      "persistence": "rainbow-folder-fbc02d",
-      "migrations": "rainbow-migrations-ec407a"
+      "__cursor__": "folder-cursor_light"
     },
     "folderNamesExpanded": {
       "jinja": "folder-jinja-open_light",
@@ -17085,22 +16994,7 @@
       ".cursor": "folder-cursor-open_light",
       "_cursor": "folder-cursor-open_light",
       "-cursor": "folder-cursor-open_light",
-      "__cursor__": "folder-cursor-open_light",
-      "authorization": "rainbow-secure-f9a825-open",
-      "domain": "rainbow-core-1976d2-open",
-      "valueobjects": "rainbow-folder-1976d2-open",
-      "features": "rainbow-features-689f38-open",
-      "login": "rainbow-folder-689f38-open",
-      "policies": "rainbow-folder-f9a825-open",
-      "entities": "rainbow-folder-1976d2-open",
-      "createrecipe": "rainbow-folder-689f38-open",
-      "deleterecipe": "rainbow-folder-689f38-open",
-      "getrecipebyid": "rainbow-folder-689f38-open",
-      "getrecipelist": "rainbow-folder-689f38-open",
-      "updaterecipe": "rainbow-folder-689f38-open",
-      "infrastructure": "rainbow-server-fbc02d-open",
-      "persistence": "rainbow-folder-fbc02d-open",
-      "migrations": "rainbow-migrations-ec407a-open"
+      "__cursor__": "folder-cursor-open_light"
     },
     "rootFolderNames": {},
     "rootFolderNamesExpanded": {},

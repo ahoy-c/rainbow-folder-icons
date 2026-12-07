@@ -1,9 +1,13 @@
 # Разработка и служебные файлы — не нужны в пакете
 tools/**
+.github/**
 .vscode/**
 node_modules/**
 *.vsix
 .gitignore
+
+# Документация для разработчика
+PUBLISHING.md
 
 # Временное
 _t.txt

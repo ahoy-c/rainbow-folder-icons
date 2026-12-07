@@ -5,8 +5,17 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const manifestPath = path.join(__dirname, '..', 'dist', 'rainbow-icons.json');
+const os = require('node:os');
+
+// Манифест, который генерирует tools/test-generate.js во временной папке.
+const manifestPath = path.join(os.tmpdir(), 'rf-test-ws', '_generated', 'rainbow-icons.json');
 const dir = path.dirname(manifestPath);
+
+if (!fs.existsSync(manifestPath)) {
+  console.error('Сначала запусти tools/test-generate.js — он создаёт тестовый манифест.');
+  process.exit(1);
+}
+
 const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
 function lum(hex) {

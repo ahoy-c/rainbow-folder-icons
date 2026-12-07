@@ -43,7 +43,8 @@ async function main() {
 
   const extensionPath = path.join(__dirname, '..');
   const material = findMaterialManifestPath(extensionPath);
-  const outDir = path.join(extensionPath, 'dist');
+  // Тесты пишут во временную папку, чтобы не загрязнять dist/ перед упаковкой.
+  const outDir = path.join(tmpRoot, '_generated');
 
   const result = await generateManifest({
     materialManifestPath: material,

@@ -165,7 +165,9 @@
   "scripts": {
     "bundle": "node tools/bundle-material.js",
     "test": "node tools/test-generate.js && node tools/test-colors.js",
-    "package": "node tools/pack.js",
+    "reset": "node tools/reset-dist.js",
+    "vscode:prepublish": "node tools/reset-dist.js",
+    "package": "vsce package --no-dependencies",
     "icons": "python tools/make-icon.py",
     "screenshots": "python tools/make-screenshots.py"
   },
