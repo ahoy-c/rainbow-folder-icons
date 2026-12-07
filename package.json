@@ -3,7 +3,7 @@
   "displayName": "Rainbow Folder Icons",
   "description": "Color folder icons by name, with the color automatically inherited by all subfolders. Built on Material Icon Theme.",
   "version": "1.0.0",
-  "publisher": "local",
+  "publisher": "ahoy-c",
   "license": "MIT",
   "icon": "icon.png",
   "galleryBanner": {

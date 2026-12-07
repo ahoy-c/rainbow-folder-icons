@@ -36,6 +36,7 @@ Rainbow Folder Icons solves this by **scanning your workspace at startup** and g
 - **Works with new folders** — filesystem watcher rebuilds icons on folder creation and deletion.
 - **Zero configuration to start** — sensible defaults for common layered architectures.
 - **Fully offline** — all icons are bundled, no network access, no telemetry.
+- **Material Icon Theme is optional** — the icons ship inside this extension, so it works on a clean install.
 
 ## Getting started
 
@@ -44,6 +45,9 @@ Rainbow Folder Icons solves this by **scanning your workspace at startup** and g
 3. Open any project. Folders are colored automatically.
 
 If icons do not refresh immediately, run **Developer: Reload Window** once.
+
+> The theme is generated on startup from the folders actually present in your workspace.
+> A freshly installed extension shows plain folder icons until it has scanned your project.
 
 ## Configuration
 

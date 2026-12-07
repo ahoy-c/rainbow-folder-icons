@@ -1,6 +1,10 @@
 # Публикация в Marketplace
 
-Пошаговая инструкция. Выполняется **один раз**, дальше — только обновления версии.
+Пошаговая инструкция. Выполняется **один раз**, дальше — только теги версий.
+
+> **Важно (декабрь 2026):** глобальные Personal Access Tokens в Azure DevOps отключены
+> с 1 декабря 2026. Публикация теперь идёт через **Trusted Publishing** (OpenID Connect)
+> из GitHub Actions. Токен не нужен вообще — и это лучше, его нечего терять.
 
 ## 0. Что уже готово
 
@@ -8,96 +12,88 @@
 - [x] `icon.png` 128×128
 - [x] Скриншоты в `images/`
 - [x] README на английском
-- [x] LICENSE (MIT + указание Material Icon Theme)
-- [x] `package.json` с полями `icon`, `galleryBanner`, `repository`, `keywords`, `categories`
-- [x] Пакет собирается через `vsce package`
+- [x] `LICENSE.txt` (MIT + указание Material Icon Theme)
+- [x] `package.json`: `publisher: "ahoy-c"`, `icon`, `galleryBanner`, `repository`, `keywords`
+- [x] GitHub-репозиторий: <https://github.com/ahoy-c/rainbow-folder-icons>
+- [x] Workflow `.github/workflows/publish.yml` (Trusted Publishing, без PAT)
+- [x] `.vsix` собирается через `vsce package`
 
-## 1. Аккаунт и publisher
+## 1. Создать publisher (один раз, в браузере)
 
-1. Открой <https://dev.azure.com> и войди под аккаунтом Microsoft (тот же, что для GitHub, если есть).
-2. Создай организацию, если её нет (имя любое, например `lvanr`).
-
-3. Открой <https://marketplace.visualstudio.com/manage>.
-4. **Create publisher**:
+1. Открой <https://marketplace.visualstudio.com/manage>
+2. Войди под аккаунтом Microsoft.
+3. **Create publisher**:
 
 | Поле | Значение |
 | --- | --- |
-| ID | `lvanr` (латиница, без пробелов — попадёт в URL) |
-| Name | `lvanr` или своё имя |
+| ID | `ahoy-c` (совпадает с `publisher` в `package.json` — менять нельзя после создания) |
+| Name | `ahoy-c` или своё имя |
 
-5. Запомни **Publisher ID** — его надо вписать в `package.json`:
+## 2. Создать Trusted Publishing policy (один раз, в браузере)
 
-```json
-"publisher": "lvanr"
-```
+Это то, что заменяет токен.
 
-## 2. Personal Access Token (PAT)
+1. На той же странице открой publisher **ahoy-c**.
+2. Вкладка **Trusted Publishing** → **Create**:
 
-1. Открой <https://dev.azure.com> → иконка профиля → **Personal access tokens** → **New Token**.
-2. Настройки:
-
-| Параметр | Значение |
+| Поле | Значение |
 | --- | --- |
-| Name | `vsce` |
-| Organization | **All accessible organizations** (важно!) |
-| Expiration | 90 дней или больше |
-| Scopes | **Custom defined** → показать все → **Marketplace** → **Manage** ✅ |
+| Policy name | `Release workflow` |
+| Repository owner | `ahoy-c` |
+| Repository | `rainbow-folder-icons` |
+| Workflow | `publish.yml` |
+| Environment | *(оставить пустым)* |
 
-3. Скопируй токен сразу — второй раз он не покажется.
+3. **Create**.
 
 ## 3. Публикация
 
 ```powershell
 cd "C:\Users\lvanr\OneDrive\Документы\Проект по умолчанию\rainbow-folder-icons"
 
-# один раз: установить vsce глобально
-npm i -g @vscode/vsce
-
-# войти (вставит токен)
-vsce login lvanr
-
-# опубликовать
-vsce publish
+# поднять версию и создать тег
+npm version patch --no-git-tag-version
+git add -A
+git commit -m "Release 1.0.1"
+git tag v1.0.1
+git push origin main --tags
 ```
 
-Если `vsce login` не сработал — можно передать токен напрямую:
+Пуш тега `v*` запускает workflow: он собирает пакет и публикует через OIDC.
+Артефакт `.vsix` остаётся в разделе **Actions → run → Artifacts**.
 
-```powershell
-vsce publish -p <ТОКЕН>
-```
+Ручной запуск без тега: **Actions → Publish to Visual Studio Marketplace → Run workflow**.
 
-## 4. Обновление версии
-
-```powershell
-vsce publish patch   # 1.0.0 -> 1.0.1
-vsce publish minor   # 1.0.0 -> 1.1.0
-vsce publish major   # 1.0.0 -> 2.0.0
-```
-
-`vsce` сам поднимет версию в `package.json`, соберёт и загрузит.
-
-## 5. Проверка
-
-После публикации расширение доступно по адресу:
+## 4. Проверка
 
 ```
-https://marketplace.visualstudio.com/items?itemName=lvanr.rainbow-folder-icons
+https://marketplace.visualstudio.com/items?itemName=ahoy-c.rainbow-folder-icons
 ```
 
-Появляется в поиске VS Code в течение ~5 минут.
+Появляется в поиске VS Code в течение ~5–10 минут.
+
+## 5. Локальная публикация без CI (если очень надо)
+
+PAT-путь официально закрыт. Если CI недоступен, остаётся ручная загрузка `.vsix`:
+
+1. <https://marketplace.visualstudio.com/manage> → publisher → **New extension**
+2. Перетащить `rainbow-folder-icons-1.0.0.vsix`
+3. **Upload**
+
+Обновления версий — так же вручную, либо всё-таки настроить workflow (рекомендую).
 
 ## Возможные проблемы
 
 | Ошибка | Причина | Решение |
 | --- | --- | --- |
-| `ERROR Couldn't detect the repository` | нет поля `repository` | уже добавлено; либо флаг `--allow-missing-repository` |
-| `ERROR Missing publisher name` | нет `publisher` в `package.json` | вписать ID из шага 1 |
-| `401 Unauthorized` | токен без scope **Marketplace: Manage** | создать новый токен |
-| `403 Forbidden` | токен для одной организации вместо **All accessible** | пересоздать токен |
-| `Extension already exists` | версия не поднята | `vsce publish patch` |
+| `ERROR Couldn't detect the repository` | нет `repository` в `package.json` | уже добавлено; либо `--allow-missing-repository` |
+| `ERROR Missing publisher name` | нет `publisher` | вписать `ahoy-c` |
+| `The extension 'name' already exists` | имя занято другим publisher'ом | сменить `name` в `package.json` |
+| Workflow: `Unable to exchange OIDC token` | policy не создана или не совпадает workflow/repo | перепроверить шаг 2 |
+| Workflow: `403` | `permissions: id-token: write` отсутствует | уже прописано в `publish.yml` |
 
 ## Что НЕ надо делать
 
-- Не коммить PAT в репозиторий.
+- Не коммить никакие токены — они больше не нужны.
 - Не публиковать с `publisher: "local"` — Marketplace отклонит.
-- Не забывать про `LICENSE.txt` с указанием Material Icon Theme — это требование MIT.
+- Не удалять `LICENSE.txt` с указанием Material Icon Theme — это требование MIT.
