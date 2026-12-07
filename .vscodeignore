@@ -1,0 +1,22 @@
+# Разработка и служебные файлы — не нужны в пакете
+tools/**
+.vscode/**
+node_modules/**
+*.vsix
+.gitignore
+
+# Временное
+_t.txt
+_t*.js
+_out.txt
+_c.txt
+_n.txt
+_w.txt
+_p.txt
+
+# Исходник иконки в 256px не нужен, в пакет идёт icon.png
+icon-256.png
+
+# Генерируется под конкретный workspace, в поставку не входит
+dist/icons/
+dist/assets/

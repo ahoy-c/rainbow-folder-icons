@@ -1,0 +1,180 @@
+{
+  "name": "rainbow-folder-icons",
+  "displayName": "Rainbow Folder Icons",
+  "description": "Color folder icons by name, with the color automatically inherited by all subfolders. Built on Material Icon Theme.",
+  "version": "1.0.0",
+  "publisher": "local",
+  "license": "MIT",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#2A2D33",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.78.0"
+  },
+  "categories": [
+    "Themes",
+    "Visualization"
+  ],
+  "keywords": [
+    "folder",
+    "folder icons",
+    "color",
+    "colored folders",
+    "rainbow folders",
+    "material icons",
+    "inherit",
+    "subfolders",
+    "ddd",
+    "architecture"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "contributes": {
+    "iconThemes": [
+      {
+        "id": "rainbow-folder-icons",
+        "label": "Rainbow Folder Icons (Material)",
+        "path": "./dist/rainbow-icons.json",
+        "_watch": true
+      }
+    ],
+    "commands": [
+      {
+        "command": "rainbowFolders.activate",
+        "title": "Rainbow Folders: Activate Icon Theme"
+      },
+      {
+        "command": "rainbowFolders.rebuild",
+        "title": "Rainbow Folders: Rebuild Icons"
+      }
+    ],
+    "configuration": {
+      "title": "Rainbow Folder Icons",
+      "properties": {
+        "rainbowFolders.rules": {
+          "type": "array",
+          "default": [
+            {
+              "name": "Features",
+              "icon": "features",
+              "color": "#689F38"
+            },
+            {
+              "name": "Domain",
+              "icon": "core",
+              "color": "#1976D2"
+            },
+            {
+              "name": "Authorization",
+              "icon": "secure",
+              "color": "#F9A825"
+            },
+            {
+              "name": "Infrastructure",
+              "icon": "server",
+              "color": "#FBC02D"
+            },
+            {
+              "name": "Migrations",
+              "icon": "migrations",
+              "color": "#EC407A"
+            }
+          ],
+          "description": "Coloring rules. Folder name is matched at any depth. Subfolders inherit the color of their parent.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "color"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Folder name (case-insensitive)."
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Additional names that get the same color and icon."
+              },
+              "icon": {
+                "type": "string",
+                "description": "Material icon name without the folder- prefix. For example: features, core, secure, server, migrations. Defaults to a plain folder."
+              },
+              "color": {
+                "type": "string",
+                "description": "Color as #RRGGBB or a Material palette name (blue-500, green-700, ...)."
+              }
+            }
+          }
+        },
+        "rainbowFolders.inherit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Color subfolders with the color of the nearest ancestor that has a rule."
+        },
+        "rainbowFolders.inheritedIcon": {
+          "type": "string",
+          "default": "folder",
+          "description": "Icon for inherited subfolders (Material name without the folder- prefix)."
+        },
+        "rainbowFolders.ignore": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "node_modules",
+            ".git",
+            ".vs",
+            ".idea",
+            ".vscode",
+            "bin",
+            "obj",
+            "dist",
+            "out",
+            "build",
+            "TestResults",
+            ".next",
+            "__pycache__"
+          ],
+          "description": "Folder names that are skipped while scanning."
+        },
+        "rainbowFolders.maxDepth": {
+          "type": "number",
+          "default": 10,
+          "description": "Maximum scan depth from the workspace root."
+        },
+        "rainbowFolders.autoRebuild": {
+          "type": "boolean",
+          "default": true,
+          "description": "Rebuild icons when folders are created or deleted."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "bundle": "node tools/bundle-material.js",
+    "test": "node tools/test-generate.js && node tools/test-colors.js",
+    "package": "node tools/pack.js",
+    "icons": "python tools/make-icon.py",
+    "screenshots": "python tools/make-screenshots.py"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ahoy-c/rainbow-folder-icons.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ahoy-c/rainbow-folder-icons/issues"
+  },
+  "homepage": "https://github.com/ahoy-c/rainbow-folder-icons#readme"
+}

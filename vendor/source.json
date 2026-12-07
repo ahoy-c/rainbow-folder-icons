@@ -1,0 +1,6 @@
+{
+  "vendor": true,
+  "iconDir": "icons",
+  "manifest": "material-icons.json",
+  "fromVersion": "pkief.material-icon-theme-5.41.0"
+}

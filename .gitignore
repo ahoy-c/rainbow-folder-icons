@@ -1,0 +1,22 @@
+# Историю изменений см. в CHANGELOG.md
+node_modules/
+*.vsix
+*.log
+
+# Сгенерированные перекрашенные иконки под конкретный workspace
+dist/icons/
+dist/assets/
+
+# Временные файлы разработки
+_t.txt
+_t*.js
+_out.txt
+_c.txt
+_n.txt
+_w.txt
+_p.txt
+
+# Системное
+.vscode/
+Thumbs.db
+.DS_Store
