@@ -8,6 +8,8 @@ It brings the **Rainbow Folders** experience from Visual Studio to VS Code — w
 
 ![Feature folders colored green](images/screenshot-features.png)
 
+**Install from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ahoy-c.rainbow-folder-icons)** — search for *Rainbow Folder Icons*, or grab the [.vsix from GitHub Releases](https://github.com/ahoy-c/rainbow-folder-icons/releases/latest).
+
 ---
 
 ## Why this exists
@@ -131,4 +133,4 @@ MIT
 
 ---
 
-**Links:** [Repository](https://github.com/ahoy-c/rainbow-folder-icons) · [Issues](https://github.com/ahoy-c/rainbow-folder-icons/issues) · [Download .vsix](https://github.com/ahoy-c/rainbow-folder-icons/releases/latest)
+**Links:** [Marketplace](https://marketplace.visualstudio.com/items?itemName=ahoy-c.rainbow-folder-icons) · [Repository](https://github.com/ahoy-c/rainbow-folder-icons) · [Issues](https://github.com/ahoy-c/rainbow-folder-icons/issues) · [Download .vsix](https://github.com/ahoy-c/rainbow-folder-icons/releases/latest)

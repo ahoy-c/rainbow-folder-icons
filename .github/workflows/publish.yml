@@ -40,7 +40,7 @@ jobs:
           echo "Publishing version $VERSION"
 
       - name: Publish
-        run: npx --yes @vscode/vsce@latest publish --oidc --no-dependencies
+        run: npx --yes @vscode/vsce@latest publish --oidc --no-dependencies --skip-duplicate
 
       - name: Upload VSIX artifact
         if: always()
