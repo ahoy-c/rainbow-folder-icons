@@ -37,6 +37,7 @@ async function main() {
   fs.mkdirSync(path.join(WS, 'tests'), { recursive: true });
   fs.mkdirSync(path.join(EXT, 'media'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'media', 'picker.html'), path.join(EXT, 'media', 'picker.html'));
+  fs.copyFileSync(path.join(ROOT, 'media', 'picker.en.html'), path.join(EXT, 'media', 'picker.en.html'));
   fs.cpSync(path.join(ROOT, 'vendor'), path.join(EXT, 'vendor'), { recursive: true });
 
   const globalCfg = { rules: undefined };
@@ -67,6 +68,7 @@ async function main() {
       joinPath: (base, ...parts) => uri(path.join(base.fsPath, ...parts))
     },
     ViewColumn: { Active: -1 },
+    env: { language: 'ru' },
     ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
     RelativePattern: function (base, pattern) { this.base = base; this.pattern = pattern; },
     workspace: {
@@ -160,6 +162,7 @@ async function main() {
   check('панель создана', !!picker && picker.webview.html.length > 50000);
   check('webview: нет placeholder-ов', !picker.webview.html.includes('__ICONS__') && !picker.webview.html.includes('__PALETTE__') && !picker.webview.html.includes('__NONCE__'));
   check('webview: CSP с nonce', /script-src 'nonce-[a-zA-Z0-9]+'/.test(picker.webview.html));
+  check('webview: русский шаблон при языке ru', picker.webview.html.includes('Настройка папки'));
 
   // 2. ready → init
   await picker.emit({ type: 'ready' });
@@ -219,6 +222,17 @@ async function main() {
   await sleep(50);
   check('manageIcons: mode library', libPanel.messages.find((m) => m.type === 'init')?.mode === 'library');
   await libPanel.emit({ type: 'closePanel' });
+
+  // 9. Английская локаль
+  mock.env.language = 'en';
+  await commands.get('rainbowFolders.configure')(uri(path.join(WS, 'docs')));
+  const enPanel = panels[panels.length - 1];
+  check('en: выбран английский шаблон', enPanel.webview.html.includes('Folder settings') && enPanel.webview.html.includes('Rule scope'));
+  check('en: в шаблоне нет кириллицы', !/[А-Яа-яЁё]/.test(enPanel.webview.html));
+  await enPanel.emit({ type: 'ready' });
+  await sleep(50);
+  check('en: init mode picker', enPanel.messages.find((m) => m.type === 'init')?.mode === 'picker');
+  await enPanel.emit({ type: 'closePanel' });
 
   ext.deactivate();
   console.log(failed === 0 ? '\nИТОГ: РАСШИРЕНИЕ РАБОТАЕТ В МОКЕ VS CODE' : `\nИТОГ: ошибок ${failed}`);

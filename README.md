@@ -16,6 +16,7 @@ It brings the **Rainbow Folders** experience from Visual Studio to VS Code — w
 
 No JSON editing needed — right-click a folder in the Explorer and choose **Rainbow Folders: Настроить цвет и иконку…**:
 
+- **Localized UI** — English by default, Russian when VS Code display language is Russian.
 - **Color & icon picker** — Material palette or any HEX color, 270+ bundled Material folder icons with search and live preview.
 - **Custom icons** — add your own SVG or PNG, drag & drop files into the library, or import a JSON or ZIP pack. Use an icon **instead of the folder** or as a **badge on the folder**; choose the badge color manually or let the extension pick a contrasting one.
 - **Smart SVG recoloring** — understands `currentColor`, `stroke`, `style="fill:…"` and named colors; multicolor SVGs keep their original colors (with a manual toggle per icon).

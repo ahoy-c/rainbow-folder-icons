@@ -1,0 +1,7 @@
+{
+  "command.activate": "Rainbow Folders: Активировать тему иконок",
+  "command.rebuild": "Rainbow Folders: Пересобрать иконки",
+  "command.configure": "Rainbow Folders: Настроить цвет и иконку…",
+  "command.manageRules": "Rainbow Folders: Правила",
+  "command.manageIcons": "Rainbow Folders: Свои иконки"
+}

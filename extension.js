@@ -10,6 +10,13 @@ const crypto = require('node:crypto');
 const { generateManifest, findMaterialManifestPath, PALETTE } = require('./lib/generate');
 
 const THEME_ID = 'rainbow-folder-icons';
+
+function isRussian() {
+  return String((vscode.env && vscode.env.language) || 'en').toLowerCase().startsWith('ru');
+}
+function t(en, ru) {
+  return isRussian() ? ru : en;
+}
 const DEFAULT_IGNORE = [
   'node_modules', '.git', '.vs', '.idea', '.vscode', 'bin', 'obj', 'dist', 'out',
   'build', 'TestResults', '.next', '__pycache__'
@@ -267,7 +274,7 @@ function setupWatchers(context) {
 async function activateTheme() {
   const current = vscode.workspace.getConfiguration('workbench').get('iconTheme');
   if (current === THEME_ID) {
-    vscode.window.showInformationMessage('Rainbow Folder Icons is already active.');
+    vscode.window.showInformationMessage(t('Rainbow Folder Icons is already active.', 'Rainbow Folder Icons уже активна.'));
     return;
   }
 
@@ -276,7 +283,8 @@ async function activateTheme() {
     .update('iconTheme', THEME_ID, vscode.ConfigurationTarget.Global);
 
   vscode.window.showInformationMessage(
-    'Rainbow Folder Icons activated. If icons did not refresh, run "Developer: Reload Window".'
+    t('Rainbow Folder Icons activated. If icons did not refresh, run "Developer: Reload Window".',
+      'Rainbow Folder Icons активирована. Если иконки не обновились, выполните "Developer: Reload Window".')
   );
 }
 
@@ -285,7 +293,7 @@ async function activateTheme() {
 /* ------------------------------------------------------------------ */
 
 function getWebviewHtml(context) {
-  const templatePath = path.join(context.extensionPath, 'media', 'picker.html');
+  const templatePath = path.join(context.extensionPath, 'media', isRussian() ? 'picker.html' : 'picker.en.html');
   let html = fs.readFileSync(templatePath, 'utf8');
   const nonce = crypto.randomBytes(16).toString('base64').replace(/[^a-zA-Z0-9]/g, '');
   const icons = loadIcons(context);
@@ -369,9 +377,9 @@ async function saveFileDialog(filename, content) {
   if (!target) return;
   try {
     await fsp.writeFile(target.fsPath, String(content == null ? '' : content), 'utf8');
-    vscode.window.showInformationMessage('Сохранено: ' + target.fsPath);
+    vscode.window.showInformationMessage(t('Saved: ', 'Сохранено: ') + target.fsPath);
   } catch (err) {
-    vscode.window.showErrorMessage('Не удалось сохранить файл: ' + (err && err.message ? err.message : err));
+    vscode.window.showErrorMessage(t('Could not save file: ', 'Не удалось сохранить файл: ') + (err && err.message ? err.message : err));
   }
 }
 
@@ -445,12 +453,12 @@ function resolveFolderTarget(uri) {
   const workspaceFolder =
     vscode.workspace.getWorkspaceFolder(uri) || (vscode.workspace.workspaceFolders || [])[0] || null;
   if (!workspaceFolder) {
-    vscode.window.showWarningMessage('Rainbow Folder Icons: папка вне рабочего пространства.');
+    vscode.window.showWarningMessage(t('Rainbow Folder Icons: the folder is outside the workspace.', 'Rainbow Folder Icons: папка вне рабочего пространства.'));
     return null;
   }
   const rel = path.relative(workspaceFolder.uri.fsPath, uri.fsPath).split(path.sep).join('/');
   if (!rel || rel.startsWith('..')) {
-    vscode.window.showWarningMessage('Rainbow Folder Icons: не удалось определить путь папки в проекте. Нажмите ПКМ по папке внутри проекта.');
+    vscode.window.showWarningMessage(t('Rainbow Folder Icons: could not resolve the folder path in the project. Right-click a folder inside the project.', 'Rainbow Folder Icons: не удалось определить путь папки в проекте. Нажмите ПКМ по папке внутри проекта.'));
     return null;
   }
   return { folder: workspaceFolder, relPath: rel };
@@ -473,14 +481,14 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand('rainbowFolders.rebuild', async () => {
       await rebuild(context, 'manual');
-      vscode.window.showInformationMessage('Rainbow Folder Icons: icons rebuilt.');
+      vscode.window.showInformationMessage(t('Rainbow Folder Icons: icons rebuilt.', 'Rainbow Folder Icons: иконки пересобраны.'));
     })
   );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('rainbowFolders.configure', (uri) => {
       if (!uri || typeof uri.fsPath !== 'string') {
-        vscode.window.showInformationMessage('Нажмите правой кнопкой по папке в Проводнике и выберите «Настроить цвет и иконку…».');
+        vscode.window.showInformationMessage(t('Right-click a folder in the Explorer and choose "Set color & icon…".', 'Нажмите правой кнопкой по папке в Проводнике и выберите «Настроить цвет и иконку…».'));
         return;
       }
       const target = resolveFolderTarget(uri);

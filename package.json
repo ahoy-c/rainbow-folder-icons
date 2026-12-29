@@ -2,7 +2,7 @@
   "name": "rainbow-folder-icons",
   "displayName": "Rainbow Folder Icons",
   "description": "Color folder icons from a right-click UI: pick colors and Material icons, inherit colors to subfolders, add custom SVG/PNG icons and badges, scope rules per folder, project or globally. Built on Material Icon Theme.",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "publisher": "ahoy-c",
   "license": "MIT",
   "icon": "icon.png",
@@ -48,23 +48,23 @@
     "commands": [
       {
         "command": "rainbowFolders.activate",
-        "title": "Rainbow Folders: Activate Icon Theme"
+        "title": "%command.activate%"
       },
       {
         "command": "rainbowFolders.rebuild",
-        "title": "Rainbow Folders: Rebuild Icons"
+        "title": "%command.rebuild%"
       },
       {
         "command": "rainbowFolders.configure",
-        "title": "Rainbow Folders: Настроить цвет и иконку…"
+        "title": "%command.configure%"
       },
       {
         "command": "rainbowFolders.manageRules",
-        "title": "Rainbow Folders: Правила"
+        "title": "%command.manageRules%"
       },
       {
         "command": "rainbowFolders.manageIcons",
-        "title": "Rainbow Folders: Свои иконки"
+        "title": "%command.manageIcons%"
       }
     ],
     "configuration": {

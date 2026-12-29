@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.3] — 2026-12-29
+
+### Added
+
+- English interface localization: commands via package.nls.json / package.nls.ru.json, webview via media/picker.en.html (Russian is used when VS Code language is Russian, otherwise English).
+
 ## [1.1.2] — 2026-12-29
 
 ### Changed
