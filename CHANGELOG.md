@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.5] — 2026-12-29
+
+### Changed
+
+- Replaced the picker screenshot with the English UI screenshot and added a custom-icon (Custom tab) screenshot.
+
 ## [1.1.4] — 2026-12-29
 
 ### Changed

@@ -26,6 +26,12 @@ Everything is configured from the UI — right-click a folder in the Explorer �
 
 Other commands: **Rainbow Folders: Rules** and **Rainbow Folders: Custom Icons**.
 
+## Custom icons
+
+Add your own SVG or PNG icons — drag & drop files into the custom icon library, or import a JSON or ZIP pack. When you configure a folder, choose how to use the icon: **Instead of folder** or **Badge on folder** — the same icon works in both modes.
+
+![Custom icons: your own SVG or PNG, used instead of the folder or as a badge on the folder](images/screenshot-custom-icon.png)
+
 ## Getting started
 
 1. Install the extension.
