@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.6] — 2026-12-29
+
+### Changed
+
+- Added an Explorer tree screenshot to the "How inheritance works" section instead of the text diagram.
+
 ## [1.1.5] — 2026-12-29
 
 ### Changed

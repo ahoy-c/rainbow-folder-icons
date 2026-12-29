@@ -42,18 +42,11 @@ If icons do not refresh immediately, run **Developer: Reload Window** once.
 
 ## How inheritance works
 
-An explicit rule always beats inheritance:
+Subfolders take the color of the nearest ancestor that has a rule, and new folders are picked up automatically.
 
-```
-src/Modules/Recipes/Recipes/
-├── Features/           → green (explicit rule)
-│   ├── CreateRecipe/   → green (inherited)
-│   └── Domain/         → blue (explicit rule wins over parent)
-│       └── Entities/   → blue (inherited from Domain)
-└── Migrations/         → pink (explicit rule)
-```
+![Inherited colors in the Explorer: subfolders of Features, Infrastructure and Migrations inherit their parent color](images/screenshot-inheritance.png)
 
-New folders created inside `Features` become green automatically.
+An explicit rule always beats inheritance: if a nested folder gets its own rule, that rule wins and its children inherit from it instead.
 
 ## Technical details (for developers)
 
