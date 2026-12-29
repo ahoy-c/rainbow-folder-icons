@@ -2043,6 +2043,19 @@ renderAll();
     if (!kids) return null;
     return { name: path.split('/').pop(), children: kids.map(function (n) { return { name: n }; }) };
   };
+  findParentEff = function (path) {
+    const parts = path.split('/');
+    for (let i = parts.length - 1; i >= 1; i--) {
+      const ancPath = parts.slice(0, i).join('/');
+      const name = parts[i - 1];
+      const own = findPathRule(ancPath) || findNameRule(projectRules, name) || findNameRule(globalRules, name);
+      if (own) {
+        if (own.noInherit) return null;
+        return { color: resolveColor(own.inheritColor || own.color) || '#90A4AE', icon: 'folder', from: name };
+      }
+    }
+    return null;
+  };
 
   // Автозакрытие панели, когда закрыты все окна
   function checkAutoClose() {

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.1] — 2026-12-29
+
+### Fixed
+
+- Picker preview now resolves the inherited color for nested folders from the real workspace path (not the demo tree).
+
 ## [1.1.0] — 2026-12-29
 
 ### Added
