@@ -1,8 +1,8 @@
 {
   "name": "rainbow-folder-icons",
   "displayName": "Rainbow Folder Icons",
-  "description": "Color folder icons by name, choose icons and colors from the context menu, with inheritance, custom icons and per-project rules. Built on Material Icon Theme.",
-  "version": "1.1.1",
+  "description": "Color folder icons from a right-click UI: pick colors and Material icons, inherit colors to subfolders, add custom SVG/PNG icons and badges, scope rules per folder, project or globally. Built on Material Icon Theme.",
+  "version": "1.1.2",
   "publisher": "ahoy-c",
   "license": "MIT",
   "icon": "icon.png",

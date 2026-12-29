@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.2] — 2026-12-29
+
+### Changed
+
+- Expanded README and Marketplace description: everything is configurable from the UI, custom SVG/PNG icons, JSON/ZIP import, drag & drop, badge color and smart SVG recoloring are now described prominently.
+
 ## [1.1.1] — 2026-12-29
 
 ### Fixed
