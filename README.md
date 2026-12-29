@@ -1,74 +1,68 @@
 # Rainbow Folder Icons
 
-**Color your folders by name — and let every subfolder inherit the color.**
+**Color your folders and add icons right from the Explorer — no JSON or config files to edit.**
 
-Ever opened a repository and could not tell which folder belongs to which module? Rainbow Folder Icons colors folder icons by name and passes the color down to all nested subfolders, so a whole module reads as one visual block.
+Right-click any folder in VS Code, choose **Rainbow Folders: Set Color & Icon…** and a visual picker opens: pick a color, choose an icon, see the result live and press **Apply**.
 
-It brings the **Rainbow Folders** experience from Visual Studio to VS Code — with the icons you already like from **Material Icon Theme**.
-
-![Feature folders colored green](images/screenshot-features.png)
+![Folder color & icon picker](images/screenshot-ui.png)
 
 **Install from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ahoy-c.rainbow-folder-icons)** — search for *Rainbow Folder Icons*, or grab the [.vsix from GitHub Releases](https://github.com/ahoy-c/rainbow-folder-icons/releases/latest).
 
----
-
-## Everything from the UI (1.1)
-
-No JSON editing needed — right-click a folder in the Explorer and choose **Rainbow Folders: Настроить цвет и иконку…**:
-
-- **Localized UI** — English by default, Russian when VS Code display language is Russian.
-- **Color & icon picker** — Material palette or any HEX color, 270+ bundled Material folder icons with search and live preview.
-- **Custom icons** — add your own SVG or PNG, drag & drop files into the library, or import a JSON or ZIP pack. Use an icon **instead of the folder** or as a **badge on the folder**; choose the badge color manually or let the extension pick a contrasting one.
-- **Smart SVG recoloring** — understands `currentColor`, `stroke`, `style="fill:…"` and named colors; multicolor SVGs keep their original colors (with a manual toggle per icon).
-- **Scope** — only this folder, all folders with this name in the project, or all folders in all projects.
-- **Inheritance controls** — turn inheritance off for a folder or give subfolders their own color.
-- **Rules manager** — see, edit, delete, export and import all rules in one place; recent colors and icons are remembered.
-
-Everything updates live — preview, icon grid, inheritance preview and the Explorer — and the icon theme is rebuilt automatically after every change.
-
-Other commands: **Rainbow Folders: Правила** (rules manager and export/import) and **Rainbow Folders: Свои иконки** (custom icon library).
-
-## Why this exists
-
-VS Code lets you color folder icons only by **exact folder name**, one name at a time. That breaks down immediately in real projects:
-
-```
-src/Modules/Recipes/Recipes/
-├── Features/
-│   ├── CreateRecipe/      ← VS Code: gray, no way to color it
-│   ├── DeleteRecipe/      ← gray
-│   └── GetRecipeById/     ← gray
-├── Domain/
-└── Migrations/
-```
-
-Listing every possible folder name is not viable — `CreateRecipe`, `DeleteRecipe`, `GetRecipeById` are unique. There is no inheritance in the icon theme format.
-
-Rainbow Folder Icons solves this by **scanning your workspace at startup** and generating an icon theme where every subfolder of `Features` gets the `Features` color. Create a new folder inside `Features` tomorrow — it becomes green automatically.
-
 ## Features
 
-- **Everything via UI** — right-click a folder to pick colors, Material icons, custom SVG/PNG icons and badges.
-- **Color by folder name**, matched at any depth in the tree.
-- **Color inheritance** — subfolders take the color of the nearest ancestor that has a rule.
-- **Material icons preserved** — `Migrations` keeps its pink database folder, `Infrastructure` its yellow server, `Authorization` its shield. Icons are recolored, not replaced.
-- **Works with new folders** — filesystem watcher rebuilds icons on folder creation and deletion.
-- **Zero configuration to start** — sensible defaults for common layered architectures.
-- **Fully offline** — all icons are bundled, no network access, no telemetry.
-- **Material Icon Theme is optional** — the icons ship inside this extension, so it works on a clean install.
+Everything is configured from the UI — right-click a folder in the Explorer → **Set Color & Icon…**:
+
+- **Pick a color** — Material palette or any custom HEX, recent colors are remembered.
+- **Pick an icon** — 270+ built-in Material folder icons with search and live preview.
+- **Add your own icons** — SVG or PNG. Drag & drop files into the library, add them one by one, or import a JSON or ZIP pack. Built-in and custom icons live in separate **Built-in / Custom** tabs.
+- **Instead of the folder or a badge on the folder** — choose how to use an icon when you set up a folder; the same custom icon works in both modes. Badge color can be picked manually or automatically for contrast.
+- **Smart SVG recoloring** — SVGs are recolored to the folder color automatically (`currentColor`, `stroke`, inline styles and named colors are understood). Multicolor SVGs keep their original colors — toggle it per icon if you want them recolored too.
+- **Three scopes** — only this folder, all folders with this name in the project, or all folders with this name in every project.
+- **Inheritance** — subfolders inherit the color automatically. Turn inheritance off for a folder or give subfolders their own color.
+- **Rules manager** — see, edit, delete, export and import rules in one place.
+- **Live updates** — preview, icon grid, inheritance preview and the Explorer icons update after Apply; the icon theme is rebuilt automatically.
+- **English / Russian UI** — follows the VS Code display language (English by default, Russian when VS Code is in Russian).
+- **Works out of the box** — Material icons are bundled inside the extension, so Material Icon Theme is optional. Fully offline, no telemetry.
+
+Other commands: **Rainbow Folders: Rules** and **Rainbow Folders: Custom Icons**.
 
 ## Getting started
 
 1. Install the extension.
 2. Accept the prompt to activate the icon theme, or run **Rainbow Folders: Activate Icon Theme** from the Command Palette.
-3. Open any project. Folders are colored automatically.
+3. Open any project — folders are colored automatically. Right-click any folder to change its color and icon.
 
 If icons do not refresh immediately, run **Developer: Reload Window** once.
 
-> The theme is generated on startup from the folders actually present in your workspace.
-> A freshly installed extension shows plain folder icons until it has scanned your project.
+## How inheritance works
 
-## Configuration
+An explicit rule always beats inheritance:
+
+```
+src/Modules/Recipes/Recipes/
+├── Features/           → green (explicit rule)
+│   ├── CreateRecipe/   → green (inherited)
+│   └── Domain/         → blue (explicit rule wins over parent)
+│       └── Entities/   → blue (inherited from Domain)
+└── Migrations/         → pink (explicit rule)
+```
+
+New folders created inside `Features` become green automatically.
+
+## Technical details (for developers)
+
+### How it works
+
+Rainbow Folder Icons is a small JavaScript extension with no runtime dependencies. On startup it scans the workspace, collects folders and generates a VS Code icon theme (`dist/rainbow-icons.json`). Subfolders are colored during generation: each folder takes the color of the nearest ancestor that has a rule, unless it has its own rule or inheritance is disabled.
+
+The built-in Material icons ship inside the extension and are recolored at build time, so the extension works offline and does not require Material Icon Theme to be installed. A filesystem watcher rebuilds the theme when folders are created or deleted.
+
+### Rules and settings
+
+Rules live in two places:
+
+- `rainbowFolders.rules` in User settings — global rules for all projects, matched by folder name.
+- `rainbowFolders.projectRules` in `.vscode/settings.json` — project rules matched by folder name or by relative path. Project rules take priority over global rules with the same name.
 
 ```json
 "rainbowFolders.rules": [
@@ -80,49 +74,35 @@ If icons do not refresh immediately, run **Developer: Reload Window** once.
 ]
 ```
 
+Rule fields:
+
 | Option | Description |
 | --- | --- |
-| `name` | Folder name to match. Case-insensitive. |
-| `names` | Extra names that should get the same color and icon, e.g. `["feature", "features"]`. |
-| `icon` | Material icon name **without** the `folder-` prefix: `features`, `core`, `secure`, `server`, `migrations`, `src`, `api`, `admin`, `database`… Defaults to a plain folder. |
+| `name` | Folder name to match (case-insensitive). |
+| `names` | Extra names that get the same color and icon, e.g. `["feature", "features"]`. |
+| `icon` | Material icon name **without** the `folder-` prefix: `features`, `core`, `secure`, `server`, `migrations`, `src`, `api`, `database`… Defaults to a plain folder. |
 | `color` | `#RRGGBB` or a Material palette name: `blue-500`, `green-700`, `purple-400`, `amber-600`… |
+| `path` | Relative folder path (project rules only) — applies to a single folder, e.g. `Features/CreateRecipe`. |
+| `noInherit` | Subfolders do not inherit this folder's color. |
+| `inheritColor` | Color inherited by subfolders (defaults to the folder color). |
+| `badge` | Use the icon as a badge on top of the folder (custom icons). |
+| `detailColor` | Color of the inner badge icon (overrides the automatic contrast color). |
 
-### Other settings
+Settings:
 
 | Setting | Default | Description |
 | --- | --- | --- |
 | `rainbowFolders.inherit` | `true` | Color subfolders with the color of the nearest ancestor that has a rule. |
-| `rainbowFolders.inheritedIcon` | `folder` | Icon used for inherited subfolders. |
+| `rainbowFolders.inheritedIcon` | `folder` | Icon for inherited subfolders (Material name without the `folder-` prefix). |
 | `rainbowFolders.ignore` | `node_modules`, `bin`, `obj`, … | Folder names skipped while scanning. |
 | `rainbowFolders.maxDepth` | `10` | Maximum scan depth from the workspace root. |
 | `rainbowFolders.autoRebuild` | `true` | Rebuild icons when folders are created or deleted. |
 
-## How inheritance works
+Custom icons are stored in the extension's global storage (`custom-icons.json`); recent colors and icons are kept in workspace state. Diagnostics are written to the **Output** panel under `Rainbow Folder Icons`.
 
-An explicit rule always beats inheritance.
+### Adding a new folder type without the UI
 
-```
-src/Modules/Recipes/Recipes/
-├── Features/           → green (explicit rule)
-│   ├── CreateRecipe/   → green (inherited)
-│   ├── Recipe/         → green (inherited)
-│   └── Domain/         → BLUE (explicit rule wins over parent)
-│       └── Entities/   → blue (inherited from Domain)
-└── Migrations/         → pink (explicit rule)
-```
-
-If you deliberately declare a rule for a nested folder, that rule wins and its own children inherit from it.
-
-## Commands
-
-- **Rainbow Folders: Activate Icon Theme**
-- **Rainbow Folders: Rebuild Icons**
-
-Diagnostics are written to the **Output** panel under `Rainbow Folder Icons`.
-
-## Adding a new folder type
-
-No code required — just add a rule:
+Add a rule to `rainbowFolders.rules` or `rainbowFolders.projectRules`:
 
 ```json
 { "name": "Contracts", "icon": "contract", "color": "#FFFFFF" }
@@ -130,11 +110,20 @@ No code required — just add a rule:
 
 If the folder name already exists in Material Icon Theme (`contracts` does), you can omit `icon` and only override the color.
 
-> **Tip:** solid white (`#FFFFFF`) on a two-tone folder icon flattens it, because both shades collapse to the same color. To keep depth, either pick `icon: "contract"`-style icons with a visible inner shape, or use a very light tint such as `gray-100` or `blue-gray-50`.
+> **Tip:** solid white (`#FFFFFF`) on a two-tone folder icon flattens it, because both shades collapse to the same color. To keep depth, either pick an icon like `contract` with a visible inner shape, or use a very light tint such as `gray-100` or `blue-gray-50`.
 
-## Known limitations
+### Commands
 
-- **One name, one color.** The icon theme format keys on the folder name only, with no path. If `Domain` appears in two modules and must be a different color in each, the first match wins and a conflict warning is logged.
+- **Rainbow Folders: Activate Icon Theme**
+- **Rainbow Folders: Rebuild Icons**
+- **Rainbow Folders: Set Color & Icon…** (right-click a folder in the Explorer)
+- **Rainbow Folders: Rules**
+- **Rainbow Folders: Custom Icons**
+
+### Known limitations
+
+- **VS Code icon theme keys are limited.** `folderNames` supports only a folder name or a `parent/name` pair, so the “only this folder” scope uses the last two path segments. Paths deeper than two levels show a warning and may affect another folder with the same `parent/name` pair.
+- **One name, one color.** Unless you use a per-path project rule, the same folder name gets the same color everywhere; if two rules conflict, the first match wins and a conflict warning is logged.
 - Colors apply to the **folder icon**, not to the label text.
 - Very large repositories take a moment to scan; lower `maxDepth` or disable `autoRebuild` if needed.
 

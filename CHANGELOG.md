@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.4] — 2026-12-29
+
+### Changed
+
+- Marketplace description rewritten in plain language: UI-first overview with the picker screenshot, technical details moved to the end.
+
 ## [1.1.3] — 2026-12-29
 
 ### Added
