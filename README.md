@@ -1,8 +1,8 @@
 # Rainbow Folder Icons
 
-**Color your folders and add icons right from the Explorer — no JSON or config files to edit.**
+**Color your folders and add icons right from the Explorer — with a visual picker, or with JSON rules if you prefer.**
 
-Right-click any folder in VS Code, choose **Rainbow Folders: Set Color & Icon…** and a visual picker opens: pick a color, choose an icon, see the result live and press **Apply**.
+Right-click any folder in VS Code, choose **Rainbow Folders: Set Color & Icon…** and a visual picker opens: pick a color, choose an icon, see the result live and press **Apply**. Rules are saved as plain settings, so you can also edit, commit or share them as JSON.
 
 ![Folder color & icon picker](images/screenshot-ui.png)
 
@@ -10,7 +10,7 @@ Right-click any folder in VS Code, choose **Rainbow Folders: Set Color & Icon…
 
 ## Features
 
-Everything is configured from the UI — right-click a folder in the Explorer → **Set Color & Icon…**:
+Everything is configured from the UI — right-click a folder in the Explorer → **Set Color & Icon…**. Rules are stored in settings as JSON, so you can also edit them by hand or share them with your team (see [Technical details](#technical-details-for-developers)):
 
 - **Pick a color** — Material palette or any custom HEX, recent colors are remembered.
 - **Pick an icon** — 270+ built-in Material folder icons with search and live preview.
@@ -58,7 +58,7 @@ The built-in Material icons ship inside the extension and are recolored at build
 
 ### Rules and settings
 
-Rules live in two places:
+Every change made in the picker is saved to these settings as JSON, so rules can also be edited by hand, committed with the project or shared with your team. Rules live in two places:
 
 - `rainbowFolders.rules` in User settings — global rules for all projects, matched by folder name.
 - `rainbowFolders.projectRules` in `.vscode/settings.json` — project rules matched by folder name or by relative path. Project rules take priority over global rules with the same name.
@@ -99,7 +99,7 @@ Settings:
 
 Custom icons are stored in the extension's global storage (`custom-icons.json`); recent colors and icons are kept in workspace state. Diagnostics are written to the **Output** panel under `Rainbow Folder Icons`.
 
-### Adding a new folder type without the UI
+### Adding a new folder type via JSON
 
 Add a rule to `rainbowFolders.rules` or `rainbowFolders.projectRules`:
 

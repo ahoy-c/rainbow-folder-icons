@@ -2,7 +2,7 @@
   "name": "rainbow-folder-icons",
   "displayName": "Rainbow Folder Icons",
   "description": "Color folders and add custom icons right from the Explorer: right-click a folder, pick a color and an icon. Subfolders inherit the color automatically. Built on Material Icon Theme.",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "publisher": "ahoy-c",
   "license": "MIT",
   "icon": "icon.png",

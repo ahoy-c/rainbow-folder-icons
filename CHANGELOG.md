@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.7] — 2026-12-29
+
+### Changed
+
+- Reworded README intro: the visual picker is the main way to configure folders, while JSON rules remain fully supported and can be edited or shared.
+
 ## [1.1.6] — 2026-12-29
 
 ### Changed
