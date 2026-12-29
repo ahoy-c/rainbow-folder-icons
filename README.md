@@ -40,6 +40,17 @@ Rainbow Folder Icons solves this by **scanning your workspace at startup** and g
 - **Fully offline** — all icons are bundled, no network access, no telemetry.
 - **Material Icon Theme is optional** — the icons ship inside this extension, so it works on a clean install.
 
+## Right-click picker (1.1)
+
+Right-click a folder in the Explorer and choose **Rainbow Folders: Настроить цвет и иконку…**:
+
+- pick the folder color, icon and badge color from the Material palette;
+- choose a scope: only this folder, all folders with this name in the project, or all folders in all projects;
+- control inheritance: disable it or give subfolders a different color;
+- add your own SVG/PNG icons (also JSON/ZIP import and drag & drop) and use them instead of the folder or as a badge on top of it.
+
+Other commands: **Rainbow Folders: Правила** (manager and export/import of rules) and **Rainbow Folders: Свои иконки**.
+
 ## Getting started
 
 1. Install the extension.

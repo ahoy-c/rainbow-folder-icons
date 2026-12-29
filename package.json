@@ -1,8 +1,8 @@
 {
   "name": "rainbow-folder-icons",
   "displayName": "Rainbow Folder Icons",
-  "description": "Color folder icons by name, with the color automatically inherited by all subfolders. Built on Material Icon Theme.",
-  "version": "1.0.0",
+  "description": "Color folder icons by name, choose icons and colors from the context menu, with inheritance, custom icons and per-project rules. Built on Material Icon Theme.",
+  "version": "1.1.0",
   "publisher": "ahoy-c",
   "license": "MIT",
   "icon": "icon.png",
@@ -53,6 +53,18 @@
       {
         "command": "rainbowFolders.rebuild",
         "title": "Rainbow Folders: Rebuild Icons"
+      },
+      {
+        "command": "rainbowFolders.configure",
+        "title": "Rainbow Folders: Настроить цвет и иконку…"
+      },
+      {
+        "command": "rainbowFolders.manageRules",
+        "title": "Rainbow Folders: Правила"
+      },
+      {
+        "command": "rainbowFolders.manageIcons",
+        "title": "Rainbow Folders: Свои иконки"
       }
     ],
     "configuration": {
@@ -113,6 +125,26 @@
               "color": {
                 "type": "string",
                 "description": "Color as #RRGGBB or a Material palette name (blue-500, green-700, ...)."
+              },
+              "path": {
+                "type": "string",
+                "description": "Relative folder path (used by project rules for a single folder, e.g. Features/CreateRecipe)."
+              },
+              "badge": {
+                "type": "boolean",
+                "description": "Use the icon as a badge on top of the folder (for custom icons)."
+              },
+              "detailColor": {
+                "type": "string",
+                "description": "Color of the inner badge icon (overrides the automatic contrast color)."
+              },
+              "noInherit": {
+                "type": "boolean",
+                "description": "Subfolders do not inherit this folder's color."
+              },
+              "inheritColor": {
+                "type": "string",
+                "description": "Color inherited by subfolders (defaults to the folder color)."
               }
             }
           }
@@ -158,13 +190,76 @@
           "type": "boolean",
           "default": true,
           "description": "Rebuild icons when folders are created or deleted."
+        },
+        "rainbowFolders.projectRules": {
+          "type": "array",
+          "scope": "resource",
+          "default": [],
+          "description": "Rules for this project only (stored in .vscode/settings.json). Can target folder names or a single folder by relative path. Override global rules with the same name.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "color"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Folder name (case-insensitive)."
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Additional names that get the same color and icon."
+              },
+              "icon": {
+                "type": "string",
+                "description": "Material icon name without the folder- prefix. For example: features, core, secure, server, migrations. Defaults to a plain folder."
+              },
+              "color": {
+                "type": "string",
+                "description": "Color as #RRGGBB or a Material palette name (blue-500, green-700, ...)."
+              },
+              "path": {
+                "type": "string",
+                "description": "Relative folder path (used by project rules for a single folder, e.g. Features/CreateRecipe)."
+              },
+              "badge": {
+                "type": "boolean",
+                "description": "Use the icon as a badge on top of the folder (for custom icons)."
+              },
+              "detailColor": {
+                "type": "string",
+                "description": "Color of the inner badge icon (overrides the automatic contrast color)."
+              },
+              "noInherit": {
+                "type": "boolean",
+                "description": "Subfolders do not inherit this folder's color."
+              },
+              "inheritColor": {
+                "type": "string",
+                "description": "Color inherited by subfolders (defaults to the folder color)."
+              }
+            }
+          }
         }
       }
+    },
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "rainbowFolders.configure",
+          "when": "explorerResourceIsFolder",
+          "group": "7_modification@90"
+        }
+      ]
     }
   },
   "scripts": {
     "bundle": "node tools/bundle-material.js",
-    "test": "node tools/test-generate.js && node tools/test-colors.js",
+    "test": "node tools/test-generate.js && node tools/test-colors.js && node tools/test-features.js && node tools/test-webview.js && node tools/test-extension.js",
     "reset": "node tools/reset-dist.js",
     "vscode:prepublish": "node tools/reset-dist.js",
     "package": "vsce package --no-dependencies",

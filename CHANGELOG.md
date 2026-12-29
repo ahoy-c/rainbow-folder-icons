@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [1.1.0] — 2026-12-29
+
+### Added
+
+- **Right-click folder → «Rainbow Folders: Настроить цвет и иконку…»** — a visual picker panel (color palette, Material icons, live preview, inheritance preview).
+- **Scope of rules**: only this folder (path), all folders with this name in the project (rainbowFolders.projectRules in .vscode/settings.json), or all folders in all projects (rainbowFolders.rules).
+- **Per-rule inheritance controls**: disable inheritance (noInherit) or set a separate color for subfolders (inheritColor).
+- **Badge color**: detailColor overrides the inner badge color; light folder colors automatically switch the badge to a dark tone.
+- **Custom icons library** (stored in extension globalStorage): add SVG/PNG, import JSON/ZIP, export JSON, drag & drop, use an icon either instead of the folder or as a badge on top of it; multicolor SVG keeps its original colors (with a manual toggle).
+- **Rules manager**, **recent colors/icons**, rules export/import.
+- Commands: **Rainbow Folders: Правила**, **Rainbow Folders: Свои иконки**.
+- New generator features are covered by tests (test-features.js, test-webview.js, test-extension.js).
+
 ## [1.0.0] — 2026-12-07
 
 First release.

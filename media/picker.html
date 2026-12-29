@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; script-src 'nonce-__NONCE__';">
+<title>Rainbow Folder Icons — прототип выбора цвета и иконки</title>
+<style>
+
+  :root {
+    --bg: #1e1e1e;
+    --sidebar: #252526;
+    --border: #3c3c3c;
+    --text: #cccccc;
+    --muted: #9d9d9d;
+    --accent: #007acc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  button { font: inherit; color: inherit; }
+
+  .topbar {
+    height: 28px;
+    background: #252526;
+    border-bottom: 1px solid #1b1b1b;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    font-size: 11px;
+    color: #8b8b8b;
+  }
+  .layout { display: flex; min-height: calc(100vh - 28px); }
+
+  /* Проводник */
+  .explorer {
+    width: 300px;
+    flex: 0 0 300px;
+    background: var(--sidebar);
+    border-right: 1px solid #1b1b1b;
+    padding-bottom: 16px;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .explorer-title { font-size: 11px; color: #bbbbbb; padding: 9px 14px 4px; }
+  .tree ul { list-style: none; margin: 0; padding: 0 0 0 12px; }
+  .tree > ul { padding-left: 6px; }
+  .tree-row {
+    display: flex; align-items: center; gap: 4px;
+    height: 24px;
+    padding: 0 8px 0 2px;
+    border-radius: 3px;
+    cursor: default;
+    white-space: nowrap;
+  }
+  .tree-row:hover { background: #2a2d2e; }
+  .tree-row.selected { background: #37373d; }
+  .tree-row .chev {
+    width: 16px; height: 16px; flex: 0 0 16px;
+    display: flex; align-items: center; justify-content: center;
+    color: #c5c5c5; font-size: 10px;
+    transition: transform .08s;
+  }
+  .tree-row .chev.open { transform: rotate(90deg); }
+  .tree-row .ficon { width: 16px; height: 16px; flex: 0 0 16px; }
+  .tree-row .ficon > svg { width: 16px; height: 16px; display: block; }
+  .tree-row .fname { font-size: 13px; color: #cccccc; }
+  .explorer-hint {
+    margin: auto 14px 0;
+    padding-top: 16px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #7d7d7d;
+  }
+
+  /* Контекстное меню */
+  .ctx-menu {
+    position: fixed;
+    z-index: 50;
+    min-width: 270px;
+    background: #252526;
+    border: 1px solid #454545;
+    border-radius: 4px;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5);
+    padding: 4px 0;
+    display: none;
+    font-size: 13px;
+  }
+  .ctx-menu.open { display: block; }
+  .ctx-item {
+    padding: 5px 14px 5px 34px;
+    color: #d4d4d4;
+    white-space: nowrap;
+  }
+  .ctx-item:hover { background: #04395e; color: #fff; }
+  .ctx-item.muted { color: #bdbdbd; }
+  .ctx-sep { height: 1px; background: #454545; margin: 4px 0; }
+  .ctx-item.ours { padding-left: 12px; color: #fff; }
+  .ctx-item.ours .ctx-ic {
+    display: inline-flex; width: 18px; height: 18px; vertical-align: -4px;
+    margin-right: 6px;
+  }
+  .ctx-item.ours .ctx-ic svg { width: 18px; height: 18px; }
+
+  /* Правая часть */
+  .main {
+    flex: 1;
+    padding: 18px 24px;
+    overflow: auto;
+    max-width: 720px;
+  }
+  .main h1 { font-size: 16px; margin: 0 0 4px; font-weight: 600; color: #e7e7e7; }
+  .main .lead { color: var(--muted); margin: 0 0 16px; font-size: 12px; line-height: 1.5; }
+  .json-block { margin-bottom: 14px; }
+  .json-label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .json-label b { color: #c8c8c8; font-weight: 600; }
+  .json-label code { font-family: Consolas, monospace; font-size: 11px; color: #bdbdbd; }
+  .json-block pre {
+    margin: 0;
+    background: #181818;
+    border-radius: 2px;
+    padding: 10px 12px;
+    font: 12px/1.5 Consolas, monospace;
+    color: #ce9178;
+    overflow: auto;
+    white-space: pre;
+  }
+  .json-block pre .key { color: #9cdcfe; }
+  .reset-btn {
+    background: transparent; border: 1px solid #3c3c3c;
+    color: #cccccc; padding: 3px 10px; border-radius: 2px; cursor: pointer; font-size: 12px;
+  }
+  .reset-btn:hover { background: #2d2d30; }
+
+  /* Модальное окно */
+  .overlay {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(0,0,0,.45);
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .overlay.open { display: flex; }
+  .picker {
+    width: min(840px, 96vw);
+    max-height: 94vh;
+    background: #252526;
+    border: 1px solid #454545;
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.55);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .pk-head {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .pk-head .pk-ic { width: 16px; height: 16px; flex: 0 0 16px; }
+  .pk-head .pk-ic > svg { width: 16px; height: 16px; }
+  .pk-title { font-size: 13px; font-weight: 600; color: #e0e0e0; }
+  .pk-title span { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .pk-grow { flex: 1; }
+  .pk-close {
+    background: transparent; border: 0; color: var(--muted); font-size: 18px; line-height: 1;
+    cursor: pointer; padding: 0 4px; border-radius: 2px;
+  }
+  .pk-close:hover { background: #3c3c3c; color: #fff; }
+
+  .pk-body { display: flex; min-height: 0; overflow: auto; }
+  .pk-left {
+    width: 200px; flex: 0 0 200px;
+    border-right: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .pv-card { text-align: left; }
+  .pv-preview { position: relative; width: 56px; height: 56px; margin-bottom: 6px; }
+  .pv-big { width: 56px; height: 56px; }
+  .pv-hot { position: absolute; border: 0; background: transparent; padding: 0; cursor: pointer; }
+  .pv-hot-folder { inset: 0; z-index: 1; border-radius: 4px; }
+  .pv-hot-badge { right: -2px; bottom: -2px; width: 28px; height: 28px; z-index: 2; border-radius: 6px; }
+  .pv-hot:hover { outline: 1px dashed rgba(255,255,255,.55); outline-offset: 1px; }
+  .pv-hint { font-size: 10.5px; color: #8f8f8f; margin-top: 8px; line-height: 1.35; }
+  .pv-big > svg { width: 56px; height: 56px; display: block; }
+  .pv-name { font-size: 13px; font-weight: 600; color: #e7e7e7; }
+  .pv-hex { font-size: 11px; color: var(--muted); margin-top: 1px; font-family: Consolas, monospace; }
+  .pv-note { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .pv-inherit-title { font-size: 11px; color: #8b8b8b; margin-bottom: 5px; }
+  .pv-inherit { display: flex; flex-direction: column; gap: 3px; }
+  .pv-row { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text); min-width: 0; }
+  .pv-row.indent { padding-left: 12px; color: #a8a8a8; }
+  .pv-row .i { width: 16px; height: 16px; flex: 0 0 16px; }
+  .pv-row .i > svg { width: 16px; height: 16px; display: block; }
+  .pv-row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .pk-right { flex: 1; padding: 14px 16px; overflow: auto; min-width: 0; }
+  .sec { margin-bottom: 14px; }
+  .sec-title { font-size: 12px; font-weight: 600; color: #cccccc; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .sec-title .val { font-weight: 400; color: var(--muted); font-family: Consolas, monospace; font-size: 11px; }
+
+  .hues { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .hue {
+    width: 18px; height: 18px; border-radius: 3px; border: 0; cursor: pointer; padding: 0;
+    outline: 1px solid rgba(255,255,255,.1);
+  }
+  .hue.sel { box-shadow: 0 0 0 1px #252526, 0 0 0 2px #fff; }
+  .shades { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; align-items: center; }
+  .shade {
+    width: 22px; height: 18px; border-radius: 2px; border: 0; cursor: pointer; padding: 0;
+    outline: 1px solid rgba(255,255,255,.1);
+  }
+  .shade.sel { box-shadow: 0 0 0 1px #252526, 0 0 0 2px #fff; z-index: 1; }
+  .shade-lbl { font-size: 10px; color: #8a8a8a; font-family: Consolas, monospace; margin-right: 2px; }
+  .custom-row { display: flex; align-items: center; gap: 8px; }
+  .custom-row label { font-size: 11px; color: var(--muted); }
+  .custom-row input[type=color] {
+    width: 26px; height: 22px; padding: 0; border: 1px solid #555; border-radius: 2px; background: #1e1e1e; cursor: pointer;
+  }
+  .hex-input {
+    width: 86px; background: #3c3c3c; border: 1px solid #3c3c3c; border-radius: 2px;
+    color: #e0e0e0; font: 12px Consolas, monospace; padding: 3px 6px; outline: none;
+  }
+  .hex-input:focus { border-color: #007fd4; }
+  .hex-input.bad { border-color: #d16969; }
+
+  .icon-tabs { display: flex; gap: 2px; border-bottom: 1px solid #3c3c3c; margin-bottom: 6px; }
+  .icon-tab {
+    background: transparent; border: 0; border-bottom: 2px solid transparent;
+    padding: 4px 10px 5px; font-size: 12px; color: #9d9d9d; cursor: pointer; margin-bottom: -1px;
+  }
+  .icon-tab:hover { color: #cccccc; }
+  .icon-tab.active { color: #fff; border-bottom-color: #007acc; }
+  .icon-search {
+    width: 100%; background: #3c3c3c; border: 1px solid #3c3c3c; border-radius: 2px;
+    color: #e0e0e0; padding: 4px 7px; font-size: 12px; outline: none; margin-bottom: 6px;
+  }
+  .icon-search:focus { border-color: #007fd4; }
+  .sec-grow { flex: 1; }
+  .color-target { display: flex; align-items: center; gap: 4px; margin: -2px 0 7px; flex-wrap: wrap; }
+  .ct-label { font-size: 11px; color: #8f8f8f; margin-right: 2px; }
+  .ct-btn {
+    background: #2d2d30; border: 1px solid #454545; border-radius: 2px;
+    padding: 2px 8px; font-size: 11px; color: #bdbdbd; cursor: pointer;
+  }
+  .ct-btn:hover:not(:disabled) { background: #3a3a3c; color: #e0e0e0; }
+  .ct-btn.active { background: rgba(0,122,204,.2); border-color: #007acc; color: #fff; }
+  .ct-btn:disabled { opacity: .45; cursor: default; }
+  .ct-note { font-size: 11px; color: #7d7d7d; }
+  .ct-check { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #9d9d9d; cursor: pointer; margin-left: 2px; white-space: nowrap; }
+  .ct-check input { accent-color: #007acc; margin: 0; width: 12px; height: 12px; }
+  #detailAuto { padding: 0 2px; }
+  #detailAuto.active { color: #fff; text-decoration: none; }
+  .custom-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; }
+  .custom-empty .btn { font-size: 11px; padding: 3px 10px; }
+  .check-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cccccc; cursor: pointer; }
+  .check-row input { accent-color: #007acc; margin: 0; }
+  .inherit-note { font-size: 11px; color: #8f8f8f; margin-top: 4px; }
+  .scope-warn { font-size: 11px; color: #d7ba7d; margin-bottom: 5px; line-height: 1.4; }
+  .recent-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+  .recent-label { font-size: 11px; color: var(--muted); }
+  .recent-swatches { display: flex; gap: 4px; flex-wrap: wrap; }
+  .recent-swatch { width: 16px; height: 16px; border: 0; border-radius: 3px; cursor: pointer; padding: 0; outline: 1px solid rgba(255,255,255,.12); }
+  .recent-swatch:hover { outline-color: rgba(255,255,255,.5); }
+  #rulesOverlay { z-index: 85; }
+  .rules-picker { width: min(660px, 94vw); max-height: 82vh; }
+  .rules-body { padding: 10px 16px 14px; overflow: auto; min-height: 90px; }
+  .rules-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rules-table th { text-align: left; font-weight: 400; color: #8f8f8f; font-size: 11px; padding: 4px 8px 6px 0; border-bottom: 1px solid #3c3c3c; }
+  .rules-table td { padding: 6px 8px 6px 0; border-bottom: 1px solid #2e2e2e; vertical-align: middle; color: #cccccc; }
+  .rules-icon { display: inline-flex; width: 18px; height: 18px; vertical-align: middle; margin-right: 5px; }
+  .rules-icon > svg, .rules-icon > img { width: 18px; height: 18px; object-fit: contain; display: block; }
+  .rules-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+  .rules-scope { color: #9d9d9d; font-size: 11px; }
+  .rules-actions { white-space: nowrap; text-align: right; }
+  .rules-btn { background: transparent; border: 0; color: #75b5e6; cursor: pointer; font-size: 11px; padding: 2px 4px; }
+  .rules-btn:hover { text-decoration: underline; }
+  .rules-btn.del { color: #f48771; }
+  .lib-toolbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px 0; font-size: 11.5px; color: #bdbdbd; }
+  .lib-tip { color: #8f8f8f; font-size: 11px; }
+  .custom-mode-row { display: flex; align-items: center; gap: 4px; margin-top: 7px; flex-wrap: wrap; }
+  .link-btn {
+    background: transparent; border: 0; padding: 0; cursor: pointer;
+    color: #75b5e6; font-size: 11px; font-weight: 400;
+  }
+  .link-btn:hover { color: #a8d3ee; text-decoration: underline; }
+  .main-actions { display: flex; gap: 6px; }
+  .lib-picker { width: min(520px, 94vw); max-height: 80vh; position: relative; }
+  .drop-overlay {
+    display: none; position: absolute; inset: 0; z-index: 5;
+    background: rgba(37,37,38,.93); border: 1px dashed #007acc; border-radius: 6px;
+    align-items: center; justify-content: center; text-align: center;
+    font-size: 13px; color: #e0e0e0; pointer-events: none; line-height: 1.5;
+  }
+  .drop-overlay span { font-size: 11px; color: #9d9d9d; }
+  #libOverlay.dragging .drop-overlay { display: flex; }
+  .lib-body { padding: 10px 16px 14px; overflow: auto; min-height: 110px; }
+  .lib-empty { color: #8f8f8f; font-size: 12px; line-height: 1.45; padding: 10px 0; }
+  .lib-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lib-item {
+    width: 92px; padding: 8px 6px 6px; border: 1px solid #3c3c3c; border-radius: 4px;
+    background: #1e1e1e; display: flex; flex-direction: column; align-items: center; gap: 5px; position: relative;
+  }
+  .lib-item .lib-ic { width: 32px; height: 32px; }
+  .lib-item .lib-ic > svg, .lib-item .lib-ic > img { width: 32px; height: 32px; object-fit: contain; display: block; }
+  .lib-item .lib-name { font-size: 10.5px; color: #bdbdbd; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lib-color-mode { background: none; border: 0; padding: 0; color: #75b5e6; font-size: 9.5px; cursor: pointer; white-space: nowrap; }
+  .lib-color-mode:hover { text-decoration: underline; }
+  .lib-item .lib-del {
+    position: absolute; top: 1px; right: 3px; background: transparent; border: 0; color: #8f8f8f;
+    cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px;
+  }
+  .lib-item .lib-del:hover { color: #f48771; }
+  .icon-cell img { width: 23px; height: 23px; object-fit: contain; display: block; pointer-events: none; }
+  #libOverlay { z-index: 90; }
+  .pv-big img { width: 56px; height: 56px; object-fit: contain; display: block; }
+  .pv-row .i img { width: 16px; height: 16px; object-fit: contain; display: block; }
+  .pk-ic img { width: 16px; height: 16px; object-fit: contain; display: block; }
+  .tree-row .ficon img { width: 16px; height: 16px; object-fit: contain; display: block; }
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: 2px;
+    height: 148px;
+    overflow-y: auto;
+    padding: 2px;
+    background: #1e1e1e;
+    border-radius: 2px;
+    align-content: start;
+  }
+  .icon-cell {
+    width: 40px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; border: 1px solid transparent; border-radius: 2px; cursor: pointer; padding: 0;
+  }
+  .icon-cell:hover { background: #2a2d2e; }
+  .icon-cell.sel { background: #04395e; border-color: #007fd4; }
+  .icon-cell > svg { width: 23px; height: 23px; display: block; pointer-events: none; }
+  .icon-meta { display: flex; justify-content: space-between; font-size: 11px; color: #8b8b8b; margin-top: 4px; }
+  .icon-meta b { color: #bdbdbd; font-weight: 400; }
+  .icon-empty { grid-column: 1 / -1; color: #8a8a8a; font-size: 12px; padding: 12px; text-align: center; }
+  .icon-group-title {
+    grid-column: 1 / -1; font-size: 11px; color: #8f8f8f;
+    padding: 6px 2px 1px; border-bottom: 1px solid #2b2b2b; margin-bottom: 2px;
+  }
+  .icon-group-title:first-child { padding-top: 2px; }
+  .icon-empty-group { padding: 8px 2px 10px; text-align: left; font-size: 11px; color: #7d7d7d; }
+
+  .scopes { display: flex; gap: 8px; flex-wrap: wrap; }
+  .scope-card {
+    flex: 1 1 150px; min-width: 0;
+    display: flex; gap: 8px; align-items: flex-start;
+    border: 1px solid #454545; border-radius: 7px; padding: 8px 10px; cursor: pointer;
+    background: #232324;
+    transition: border-color .1s, background .1s;
+  }
+  .scope-card:hover { background: #2a2a2c; }
+  .scope-card input { margin: 3px 0 0 0; accent-color: #007acc; }
+  .scope-card.sel { border-color: #007acc; background: rgba(0,122,204,.13); }
+  .scope-card .sc-t { display: block; font-size: 12px; font-weight: 600; color: #e4e4e4; margin-bottom: 2px; }
+  .scope-card .sc-d { display: block; font-size: 11px; color: #a0a0a0; line-height: 1.35; }
+  .scope-card .sc-d code { font-family: Consolas, monospace; font-size: 10.5px; color: #c8c8c8; }
+  .scope-card .sc-d b { color: #c8c8c8; font-weight: 600; }
+
+  .pk-foot {
+    padding: 9px 16px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn { border-radius: 2px; padding: 4px 12px; font-size: 12px; cursor: pointer; border: 1px solid transparent; }
+  .btn.ghost { background: #3c3c3c; color: #cccccc; }
+  .btn.ghost:hover { background: #4a4a4a; }
+  .btn.danger { background: transparent; color: #f48771; padding-left: 4px; }
+  .btn.danger:hover { background: rgba(244,135,113,.12); }
+  .btn.primary { background: #0e639c; color: #fff; border-color: #0e639c; }
+  .btn.primary:hover { background: #1177bb; }
+  .spacer { flex: 1; }
+
+  .toast {
+    position: fixed; right: 16px; bottom: 16px; z-index: 100;
+    background: #252526; border: 1px solid #454545; border-radius: 3px;
+    padding: 8px 12px; font-size: 12px; color: #cccccc;
+    box-shadow: 0 2px 10px rgba(0,0,0,.4);
+    opacity: 0; transform: translateY(6px); transition: opacity .12s, transform .12s;
+    pointer-events: none; max-width: 380px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast b { color: #e0e0e0; font-weight: 600; }
+
+  @media (max-width: 760px) {
+    .explorer { width: 220px; flex-basis: 220px; }
+    .pk-body { flex-direction: column; }
+    .pk-left { width: auto; flex-basis: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  }
+
+
+  /* Webview overrides */
+  .topbar, .layout, #ctxMenu { display: none !important; }
+  body { background: var(--vscode-editor-background, #1e1e1e); }
+  .overlay { background: rgba(0,0,0,.35); }
+
+</style>
+</head>
+<body>
+
+<div class="topbar">HTML-прототип · расширение и VS Code не изменяются</div>
+
+<div class="layout">
+  <!-- ===== Имитация проводника ===== -->
+  <aside class="explorer" id="explorer">
+    <div class="explorer-title">Проводник</div>
+    <div class="tree" id="tree"></div>
+    <div class="explorer-hint">ПКМ по папке → «Настроить цвет и иконку…»</div>
+  </aside>
+
+  <!-- ===== Правая часть ===== -->
+  <main class="main">
+    <h1>Цвет и иконка папки</h1>
+    <p class="lead">ПКМ по папке в проводнике → «Настроить цвет и иконку…» → цвет, иконка, область действия → «Применить».</p>
+
+    <div class="json-block">
+      <div class="json-label"><b>settings.json</b> · <code>"rainbowFolders.rules"</code> — все проекты, по имени</div>
+      <pre id="jsonGlobal"></pre>
+    </div>
+    <div class="json-block">
+      <div class="json-label"><b>.vscode/settings.json</b> · <code>"rainbowFolders.projectRules"</code> — этот проект, по имени и по пути</div>
+      <pre id="jsonProject"></pre>
+    </div>
+
+    <div class="main-actions">
+      <button class="reset-btn" id="mainCustomLibBtn">Свои иконки…</button>
+      <button class="reset-btn" id="rulesBtn">Правила…</button>
+      <button class="reset-btn" id="resetBtn">Сбросить прототип</button>
+    </div>
+  </main>
+</div>
+
+<!-- ===== Контекстное меню ===== -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item muted">Создать файл…</div>
+  <div class="ctx-item muted">Создать папку…</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item muted">Открыть в проводнике</div>
+  <div class="ctx-item muted">Найти в папке…</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item muted">Копировать путь</div>
+  <div class="ctx-item muted">Переименовать…</div>
+  <div class="ctx-item muted">Удалить</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item ours" id="ctxOurItem">
+    <span class="ctx-ic">
+      <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#f48fb1" d="M8 1.2a6.8 6.8 0 1 0 0 13.6c.8 0 1.3-.5 1.3-1.2 0-.3-.1-.6-.3-.8-.2-.2-.3-.5-.3-.8 0-.7.5-1.2 1.2-1.2h1.5c1.7 0 3-1.3 3-3C14.4 4 11.5 1.2 8 1.2z"/>
+        <circle cx="4.9" cy="8.2" r="1.05" fill="#fff59d"/>
+        <circle cx="6.4" cy="5.1" r="1.05" fill="#a5d6a7"/>
+        <circle cx="9.8" cy="4.9" r="1.05" fill="#90caf9"/>
+        <circle cx="11.7" cy="7.4" r="1.05" fill="#ce93d8"/>
+      </svg>
+    </span>
+    Настроить цвет и иконку…
+  </div>
+</div>
+
+<!-- ===== Модальное окно ===== -->
+<div class="overlay" id="overlay">
+  <div class="picker" role="dialog" aria-modal="true">
+    <div class="pk-head">
+      <span class="pk-ic" id="headIcon"></span>
+      <div class="pk-title">Настройка папки <span id="headName"></span></div>
+      <div class="pk-grow"></div>
+      <button class="pk-close" id="closeX" title="Закрыть">×</button>
+    </div>
+
+    <div class="pk-body">
+      <!-- Левая колонка: предпросмотр -->
+      <div class="pk-left">
+        <div class="pv-card">
+          <div class="pv-preview" id="pvPreview">
+            <div class="pv-big" id="pvBig"></div>
+            <button type="button" class="pv-hot pv-hot-folder" id="pvHotFolder" title="Папка — менять её цвет"></button>
+            <button type="button" class="pv-hot pv-hot-badge" id="pvHotBadge" title="Значок на папке — менять его цвет"></button>
+          </div>
+          <div class="pv-name" id="pvName"></div>
+          <div class="pv-hex" id="pvHex"></div>
+          <div class="pv-note" id="pvNote"></div>
+          <div class="pv-hint">Клик по папке или значку — выбрать, что менять</div>
+        </div>
+        <div id="pvInheritBlock">
+          <div class="pv-inherit-title">Наследование подпапками</div>
+          <div class="pv-inherit" id="pvInherit"></div>
+        </div>
+      </div>
+
+      <!-- Правая колонка: выбор -->
+      <div class="pk-right">
+        <div class="sec">
+          <div class="sec-title">Цвет <span class="val" id="colorVal"></span></div>
+          <div class="color-target" id="colorTarget">
+            <span class="ct-label">Красить:</span>
+            <button type="button" class="ct-btn" data-target="folder">Папка</button>
+            <button type="button" class="ct-btn" data-target="detail">Значок на папке</button>
+            <button type="button" class="ct-btn" data-target="sub">Подпапки</button>
+            <label class="ct-check" title="Подпапки наследуют цвет"><input type="checkbox" id="inheritOn" checked> наследуют цвет</label>
+            <span class="sec-grow"></span>
+            <span class="ct-note" id="ctNote">у иконки нет значка</span>
+            <button type="button" class="link-btn" id="subAuto" title="Подпапки наследуют цвет папки">как у папки</button>
+            <button type="button" class="link-btn" id="detailAuto" title="Подобрать цвет значка автоматически">Авто</button>
+          </div>
+          <div class="hues" id="hues"></div>
+          <div class="shades" id="shades"></div>
+          <div class="custom-row">
+            <label for="colorPicker">Свой цвет:</label>
+            <input type="color" id="colorPicker" value="#689f38">
+            <input class="hex-input" id="hexInput" maxlength="7" placeholder="#RRGGBB" spellcheck="false">
+          </div>
+          <div class="recent-row" id="recentColorsRow" style="display:none">
+            <span class="recent-label">Недавние:</span>
+            <span class="recent-swatches" id="recentColors"></span>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">
+            <span>Иконка <span class="val" id="iconVal"></span></span>
+            <span class="sec-grow"></span>
+            <button type="button" class="link-btn" id="customLibBtn">Свои иконки…</button>
+          </div>
+          <div class="icon-tabs">
+            <button type="button" class="icon-tab" data-tab="builtin">Встроенные</button>
+            <button type="button" class="icon-tab" data-tab="custom">Свои</button>
+          </div>
+          <input class="icon-search" id="iconSearch" placeholder="Поиск иконки: features, core, database, docker…" spellcheck="false">
+          <div class="icon-grid" id="iconGrid"></div>
+          <div class="custom-mode-row" id="customModeRow" style="display:none">
+            <span class="ct-label">Использовать:</span>
+            <button type="button" class="ct-btn cm-btn" data-cmode="replace">Вместо папки</button>
+            <button type="button" class="ct-btn cm-btn" data-cmode="badge">Значок на папке</button>
+          </div>
+        </div>
+
+        <div class="sec" style="margin-bottom:0">
+          <div class="sec-title">Область действия правила</div>
+          <div class="scope-warn" id="scopeWarn" style="display:none"></div>
+          <div class="scopes">
+            <label class="scope-card" id="scopeFolder">
+              <input type="radio" name="scope" value="folder">
+              <span>
+                <span class="sc-t">Только эта папка</span>
+                <span class="sc-d">Только <code id="scFolderPath"></code> в этом проекте</span>
+              </span>
+            </label>
+            <label class="scope-card" id="scopeProject">
+              <input type="radio" name="scope" value="project">
+              <span>
+                <span class="sc-t">Все папки в проекте</span>
+                <span class="sc-d">Все папки с именем <b id="scProjectName"></b> в этом проекте</span>
+              </span>
+            </label>
+            <label class="scope-card" id="scopeGlobal">
+              <input type="radio" name="scope" value="global">
+              <span>
+                <span class="sc-t">Во всех проектах</span>
+                <span class="sc-d">Все папки с этим именем в любом проекте</span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pk-foot">
+      <button class="btn danger" id="removeBtn" style="display:none">Удалить правило</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="cancelBtn">Отмена</button>
+      <button class="btn primary" id="applyBtn">Применить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Библиотека своих иконок ===== -->
+<div class="overlay" id="libOverlay">
+  <div class="picker lib-picker" role="dialog" aria-modal="true">
+    <div class="pk-head">
+      <span class="pk-title">Свои иконки</span>
+      <div class="pk-grow"></div>
+      <button class="pk-close" id="libCloseX" title="Закрыть">×</button>
+    </div>
+    <div class="drop-overlay" id="dropOverlay">
+      <div>Отпустите файлы, чтобы добавить<br><span>SVG, PNG, ZIP или JSON</span></div>
+    </div>
+    <div class="lib-toolbar">
+      <span class="lib-tip">Способ использования выбирается при настройке папки · файлы можно перетащить сюда</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="libAddBtn">Добавить иконку…</button>
+      <input type="file" id="libFile" accept=".svg,image/svg+xml,.png,image/png" hidden>
+    </div>
+    <div class="lib-body">
+      <div class="lib-empty" id="libEmpty">Пока нет своих иконок. Добавьте SVG или PNG — или импортируйте JSON/ZIP. Использовать их можно и вместо папки, и как значок на папке.</div>
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+    <div class="pk-foot">
+      <button class="btn ghost" id="libExportBtn" title="Скачать свои иконки в JSON">Экспорт</button>
+      <button class="btn ghost" id="libImportBtn" title="Загрузить свои иконки из JSON">Импорт</button>
+      <input type="file" id="libImportFile" accept=".json,.zip,application/json,application/zip" hidden>
+      <div class="spacer"></div>
+      <button class="btn primary" id="libCloseBtn">Готово</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Менеджер правил ===== -->
+<div class="overlay" id="rulesOverlay">
+  <div class="picker rules-picker" role="dialog" aria-modal="true">
+    <div class="pk-head">
+      <span class="pk-title">Правила</span>
+      <div class="pk-grow"></div>
+      <button class="pk-close" id="rulesCloseX" title="Закрыть">×</button>
+    </div>
+    <div class="rules-body">
+      <div id="rulesEmpty" class="lib-empty" style="display:none">Правил пока нет. Откройте любую папку через ПКМ → «Настроить цвет и иконку…».</div>
+      <table class="rules-table" id="rulesTable">
+        <thead><tr><th>Папка</th><th>Цвет</th><th>Иконка</th><th>Где действует</th><th></th></tr></thead>
+        <tbody id="rulesTbody"></tbody>
+      </table>
+    </div>
+    <div class="pk-foot">
+      <button class="btn ghost" id="rulesExportBtn" title="Скачать все правила в JSON">Экспорт правил</button>
+      <button class="btn ghost" id="rulesImportBtn" title="Загрузить правила из JSON">Импорт правил</button>
+      <input type="file" id="rulesImportFile" accept=".json,application/json" hidden>
+      <div class="spacer"></div>
+      <button class="btn primary" id="rulesCloseBtn">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script nonce="__NONCE__">
+/* ============================================================
+   Данные: палитра и иконки, сгенерированные из поставки расширения
+   ============================================================ */
+const PALETTE = /*__PALETTE__*/{};
+const ICONS = /*__ICONS__*/{};
+
+const HUES = ['red','pink','purple','deep-purple','indigo','blue','light-blue','cyan','teal','green','light-green','lime','yellow','amber','orange','deep-orange','brown','gray','blue-gray'];
+const SHADES = [50,100,200,300,400,500,600,700,800,900];
+const HUE_LABELS = {
+  red:'Красный', pink:'Розовый', purple:'Фиолетовый', 'deep-purple':'Тёмно-фиолетовый',
+  indigo:'Индиго', blue:'Синий', 'light-blue':'Голубой', cyan:'Циан', teal:'Бирюзовый',
+  green:'Зелёный', 'light-green':'Салатовый', lime:'Лаймовый', yellow:'Жёлтый',
+  amber:'Амбер', orange:'Оранжевый', 'deep-orange':'Тёмно-оранжевый', brown:'Коричневый',
+  gray:'Серый', 'blue-gray':'Сине-серый'
+};
+
+/* Курируемый порядок «популярных» иконок сверху, остальные — по алфавиту */
+const POPULAR = ['folder','features','core','secure','server','migrations','src','app','api','test','config','docs','database',
+  'components','views','utils','scripts','public','lib','shared','client','routes','contract','controller','middleware','resolver',
+  'environment','docker','github','git','ci','buildkite','azure-pipelines','terraform','kubernetes','nginx','redis','store',
+  'context','constant','enum','event','functions','helper','import','layout','log','messages','mock','packages','plugin','project',
+  'queue','resource','seeders','skills','template','theme','tools','ui','images','json','markdown','python','java','javascript',
+  'typescript','node','go','rust','php','powershell','vue','svelte','flutter','kotlin','swift','lua','css','sass'];
+const ICON_NAMES = (() => {
+  const all = Object.keys(ICONS).filter(k => k !== 'folder');
+  const pop = POPULAR.filter(k => k in ICONS);
+  const rest = all.filter(k => !pop.includes(k)).sort();
+  return [...pop, ...rest];
+})();
+const customIcons = {}; // ключ "custom:имя"/"badge:имя" -> { name, kind, mode, badgeColor, svg|dataUrl }
+try {
+  const saved = JSON.parse(localStorage.getItem('rainbowProtoCustomIcons') || '{}');
+  Object.assign(customIcons, saved);
+} catch (e) { /* localStorage недоступен — работаем в памяти */ }
+function saveCustomIcons(){
+  try { localStorage.setItem('rainbowProtoCustomIcons', JSON.stringify(customIcons)); } catch (e) {}
+}
+
+/* ============================================================
+   Цветовые преобразования — порт lib/generate.js
+   ============================================================ */
+function toHex6(r,g,b){ const c=n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0'); return ('#'+c(r)+c(g)+c(b)).toUpperCase(); }
+function hexToRgb(hex){ const h=resolveColor(hex); if(!h) return {r:0,g:0,b:0}; return { r:parseInt(h.slice(1,3),16), g:parseInt(h.slice(3,5),16), b:parseInt(h.slice(5,7),16) }; }
+function rgbToHsl({r,g,b}){ r/=255; g/=255; b/=255; const max=Math.max(r,g,b), min=Math.min(r,g,b); const l=(max+min)/2; if(max===min) return {h:0,s:0,l}; const d=max-min; const s = l>0.5 ? d/(2-max-min) : d/(max+min); let h; if(max===r) h=((g-b)/d+(g<b?6:0))/6; else if(max===g) h=((b-r)/d+2)/6; else h=((r-g)/d+4)/6; return {h,s,l}; }
+function hslToRgb({h,s,l}){ if(s===0){ const v=l*255; return {r:v,g:v,b:v}; } const hue2rgb=(p,q,t)=>{ if(t<0)t+=1; if(t>1)t-=1; if(t<1/6) return p+(q-p)*6*t; if(t<1/2) return q; if(t<2/3) return p+(q-p)*(2/3-t)*6; return p; }; const q = l<0.5 ? l*(1+s) : l+s-l*s; const p=2*l-q; return { r:hue2rgb(p,q,h+1/3)*255, g:hue2rgb(p,q,h)*255, b:hue2rgb(p,q,h-1/3)*255 }; }
+function resolveColor(value){ if(!value||typeof value!=='string') return null; const v=value.trim(); const withHash = v.startsWith('#') ? v : '#'+v; if(/^#[0-9a-fA-F]{6}$/.test(withHash)) return withHash.toUpperCase(); if(/^#[0-9a-fA-F]{3}$/.test(withHash)){ const [,r,g,b]=withHash; return ('#'+r+r+g+g+b+b).toUpperCase(); } const named = PALETTE[v.toLowerCase()]; return named ? named.toUpperCase() : null; }
+const SVG_NAMED_COLORS = {
+  black: '#000000', white: '#FFFFFF', gray: '#808080', grey: '#808080', silver: '#C0C0C0',
+  red: '#FF0000', maroon: '#800000', green: '#008000', lime: '#00FF00', olive: '#808000',
+  blue: '#0000FF', navy: '#000080', teal: '#008080', aqua: '#00FFFF', cyan: '#00FFFF',
+  yellow: '#FFFF00', orange: '#FFA500', purple: '#800080', fuchsia: '#FF00FF', magenta: '#FF00FF'
+};
+function normSvgColor(v){
+  if (v == null) return null;
+  v = String(v).trim();
+  if (!v || v === 'none' || v === 'transparent' || v.startsWith('url(')) return null;
+  if (v.toLowerCase() === 'currentcolor') return '#000000';
+  const named = SVG_NAMED_COLORS[v.toLowerCase()];
+  if (named) return named;
+  const rgb = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (rgb) return toHex6(+rgb[1], +rgb[2], +rgb[3]);
+  return resolveColor(v);
+}
+function svgColorValues(svg){
+  const out = [];
+  for (const m of svg.matchAll(/\b(?:fill|stroke)="([^"]*)"/g)) out.push(m[1]);
+  for (const m of svg.matchAll(/style="([^"]*)"/g)) {
+    for (const mm of m[1].matchAll(/(?:fill|stroke)\s*:\s*([^;]+)/g)) out.push(mm[1]);
+  }
+  return out;
+}
+function svgUniqueColors(svg){
+  const set = new Set();
+  for (const v of svgColorValues(svg)) {
+    const n = normSvgColor(v);
+    if (n) set.add(n.toUpperCase());
+  }
+  return [...set];
+}
+/* Многоцветный SVG (разные оттенки) — лучше не перекрашивать, а сохранить оригинал */
+function svgShouldPreserveColors(svg){
+  const colors = svgUniqueColors(svg);
+  if (colors.length <= 1) return false;
+  const hsls = colors.map(c => rgbToHsl(hexToRgb(c)));
+  const saturated = hsls.filter(h => h.s > 0.15);
+  let spread = 0;
+  for (let i = 0; i < saturated.length; i++) {
+    for (let j = i + 1; j < saturated.length; j++) {
+      const d = Math.abs(saturated[i].h - saturated[j].h) * 360;
+      const dd = Math.min(d, 360 - d);
+      if (dd > spread) spread = dd;
+    }
+  }
+  if (saturated.length >= 2 && spread > 25) return true;
+  if (colors.length > 2 && saturated.length >= 2) return true;
+  return false;
+}
+function recolorSvg(svg, targetHex, detailHex){
+  const target = hexToRgb(targetHex);
+  const targetHsl = rgbToHsl(target);
+  const unique = svgUniqueColors(svg);
+  if (unique.length === 0) {
+    // у SVG нет явных цветов (чёрная заливка по умолчанию) — задаём цвет на корне
+    const targetNorm = resolveColor(targetHex) || targetHex;
+    return /<svg\b/i.test(svg) ? svg.replace(/<svg\b/i, `<svg fill="${targetNorm}"`) : svg;
+  }
+  const withL = unique.map(c => ({ hex: c, l: rgbToHsl(hexToRgb(c)).l })).sort((a, b) => a.l - b.l);
+  const minL = withL[0].l;
+  const map = new Map();
+  const isLight = targetHsl.l > 0.72; // светлый цвет папки — детали делаем тёмными
+  const forcedDetail = detailHex ? resolveColor(detailHex) : null; // ручной цвет значка
+  for (const { hex, l } of withL) {
+    const t = minL >= 0.999 ? 0 : (l - minL) / (1 - minL);
+    if (t > 0 && forcedDetail) { map.set(hex, forcedDetail); continue; }
+    let newL;
+    if (t === 0) newL = targetHsl.l;
+    else if (isLight) newL = Math.max(0.16, targetHsl.l - t * (targetHsl.l * 0.85));
+    else newL = targetHsl.l + (1 - targetHsl.l) * t;
+    const rgb = hslToRgb({ h: targetHsl.h, s: targetHsl.s, l: newL });
+    map.set(hex, toHex6(rgb.r, rgb.g, rgb.b));
+  }
+  const replaceColor = (raw) => {
+    const norm = normSvgColor(raw);
+    return norm ? (map.get(norm) || null) : null;
+  };
+  let out = svg.replace(/\b(fill|stroke)="([^"]*)"/g, (whole, attr, val) => {
+    const next = replaceColor(val);
+    return next ? `${attr}="${next}"` : whole;
+  });
+  out = out.replace(/style="([^"]*)"/g, (whole, style) => {
+    const nextStyle = style.replace(/(fill|stroke)\s*:\s*([^;]+)/g, (m, prop, val) => {
+      const next = replaceColor(val);
+      return next ? `${prop}:${next}` : m;
+    });
+    return `style="${nextStyle}"`;
+  });
+  return out;
+}
+
+/* Контрастный цвет значка: для тёмной папки — светлый оттенок того же цвета, для светлой — тёмный */
+function toneForBadge(folderHex){
+  const hsl = rgbToHsl(hexToRgb(folderHex || '#90A4AE'));
+  const light = hsl.l > 0.72;
+  const l = light ? 0.2 : 0.84;
+  const s = light ? hsl.s : Math.min(hsl.s, 0.85);
+  const rgb = hslToRgb({ h: hsl.h, s, l });
+  return toHex6(rgb.r, rgb.g, rgb.b);
+}
+function svgInner(svg){
+  const m = svg.match(/<svg[^>]*>([\s\S]*)<\/svg>/i);
+  return m ? m[1] : svg;
+}
+/* Значок на папке: базовый силуэт папки + рисунок пользователя в правом нижнем углу */
+function composeBadge(custom, color, detailHex){
+  const folderSvg = recolorSvg(ICONS.folder, color);
+  const folderInner = svgInner(folderSvg);
+  const tone = detailHex || toneForBadge(color);
+  let mark = '';
+  if (custom.kind === 'svg') {
+    const vbMatch = custom.svg.match(/viewBox=["']([^"']+)["']/i);
+    const vb = vbMatch ? vbMatch[1] : '0 0 16 16';
+    const recolored = custom.keepColors ? custom.svg : recolorSvg(custom.svg, tone);
+    mark = `<svg x="8.2" y="6.6" width="7.4" height="7.4" viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${svgInner(recolored)}</svg>`;
+  } else {
+    mark = `<image href="${custom.dataUrl}" x="8.2" y="6.6" width="7.4" height="7.4" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${folderInner}${mark}</svg>`;
+}
+const iconCache = new Map();
+function iconSvg(name, color, detailHex, asBadge){
+  const key = name + '|' + color + '|' + (detailHex || '') + '|' + (asBadge ? 'b' : 'r');
+  if(iconCache.has(key)) return iconCache.get(key);
+  let out;
+  const custom = customIcons[name];
+  if (custom) {
+    if (asBadge) {
+      out = composeBadge(custom, color, detailHex);
+    } else if (custom.kind === 'svg') {
+      out = custom.keepColors ? custom.svg : recolorSvg(custom.svg, color, detailHex);
+    } else {
+      out = `<img src="${custom.dataUrl}" alt="">`;
+    }
+  } else {
+    const src = ICONS[name] || ICONS.folder;
+    out = recolorSvg(src, color, detailHex);
+  }
+  iconCache.set(key, out);
+  return out;
+}
+/* Есть ли у иконки внутренний рисунок, цвет которого можно задать отдельно */
+function iconHasDetail(name, asBadge){
+  const custom = customIcons[name];
+  if (custom) {
+    if (custom.keepColors) return false;
+    if (asBadge) return true;
+    if (custom.kind === 'svg') {
+      const colors = svgUniqueColors(custom.svg);
+      return colors.length > 1;
+    }
+    return false;
+  }
+  const src = ICONS[name] || ICONS.folder;
+  return svgUniqueColors(src).length > 1;
+}
+
+/* ============================================================
+   Дерево проекта и состояние «правил»
+   ============================================================ */
+const TREE = [
+  { name:'WebApplication1', root:true, children:[
+    { name:'Features', children:[ {name:'CreateRecipe'}, {name:'DeleteRecipe'}, {name:'Shared'} ] },
+    { name:'Domain', children:[ {name:'Recipes'}, {name:'Users'} ] },
+    { name:'Authorization' },
+    { name:'Infrastructure', children:[ {name:'Db'}, {name:'Integration'} ] },
+    { name:'Migrations' },
+    { name:'src' },
+    { name:'tests' },
+    { name:'docs' }
+  ]}
+];
+const DEFAULT_GLOBAL = [
+  { name:'Features', icon:'features', color:'#689F38' },
+  { name:'Domain', icon:'core', color:'#1976D2' },
+  { name:'Authorization', icon:'secure', color:'#F9A825' },
+  { name:'Infrastructure', icon:'server', color:'#FBC02D' },
+  { name:'Migrations', icon:'migrations', color:'#EC407A' }
+];
+let globalRules = clone(DEFAULT_GLOBAL);
+let projectRules = [];
+let recentColors = [];
+let recentIcons = [];
+try { recentColors = JSON.parse(localStorage.getItem('rainbowProtoRecentColors') || '[]'); } catch (e) {}
+try { recentIcons = JSON.parse(localStorage.getItem('rainbowProtoRecentIcons') || '[]'); } catch (e) {}
+function saveRecent(){
+  try {
+    localStorage.setItem('rainbowProtoRecentColors', JSON.stringify(recentColors));
+    localStorage.setItem('rainbowProtoRecentIcons', JSON.stringify(recentIcons));
+  } catch (e) {}
+}
+function pushRecentColor(hex){
+  if (!hex) return;
+  hex = hex.toUpperCase();
+  recentColors = [hex, ...recentColors.filter(c => c !== hex)].slice(0, 8);
+  saveRecent();
+}
+function pushRecentIcon(id){
+  if (!id) return;
+  recentIcons = [id, ...recentIcons.filter(x => x !== id)].slice(0, 8);
+  saveRecent();
+}
+const expanded = new Set(['Features','Domain','Infrastructure']);
+let selectedPath = 'Features';
+
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+function findPathRule(path){ const p = path.toLowerCase(); return projectRules.find(r => r.path && r.path.toLowerCase() === p); }
+function findNameRule(rules, name){ const k = name.toLowerCase(); return rules.find(r => !r.path && r.name.toLowerCase() === k); }
+
+/* Эффективное правило папки: путь (только эта папка) > имя в проекте > имя во всех проектах > наследование */
+function effectiveOf(node, relPath, parentEff){
+  if (node.root) return { color:'#90A4AE', icon:'folder', explicit:false };
+  const ownPath = findPathRule(relPath);
+  const ownP = findNameRule(projectRules, node.name);
+  const ownG = findNameRule(globalRules, node.name);
+  const own = ownPath || ownP || ownG;
+  if (own) return {
+    color: resolveColor(own.color) || '#90A4AE', icon: own.icon || 'folder',
+    detailColor: own.detailColor || null, badge: !!own.badge,
+    noInherit: !!own.noInherit, inheritColor: own.inheritColor ? resolveColor(own.inheritColor) : null,
+    explicit:true, rule: own, source: ownPath ? 'folder' : ownP ? 'project' : 'global', from: node.name
+  };
+  if (parentEff && parentEff.color && !parentEff.noInherit) {
+    return {
+      color: parentEff.inheritColor || parentEff.color, icon:'folder', explicit:false,
+      inherited:true, from: parentEff.from || '', noInherit: false
+    };
+  }
+  return { color:'#90A4AE', icon:'folder', explicit:false };
+}
+function findNodeByPath(path){
+  let node = TREE[0];
+  for (const part of path.split('/')) {
+    node = (node.children || []).find(c => c.name === part);
+    if (!node) return null;
+  }
+  return node;
+}
+function effectiveForPath(path){
+  let node = TREE[0], parentEff = null, rel = '';
+  for (const part of path.split('/')) {
+    const child = (node.children || []).find(c => c.name === part);
+    if (!child) return null;
+    rel = rel ? rel + '/' + part : part;
+    parentEff = effectiveOf(child, rel, parentEff);
+    node = child;
+  }
+  return parentEff;
+}
+function findParentEff(path){
+  const i = path.lastIndexOf('/');
+  return i < 0 ? null : effectiveForPath(path.slice(0, i));
+}
+
+/* ============================================================
+   Отрисовка дерева
+   ============================================================ */
+const treeEl = document.getElementById('tree');
+function renderTree(){
+  let html = '<ul>';
+  const walk = (node, parentEff, parentPath, isRoot) => {
+    const relPath = isRoot ? '' : (parentPath ? parentPath + '/' + node.name : node.name);
+    const eff = isRoot ? { color:'#90A4AE', icon:'folder', explicit:false } : effectiveOf(node, relPath, parentEff);
+    const hasChildren = node.children && node.children.length;
+    const isOpen = isRoot || expanded.has(relPath);
+    const dirClass = eff.explicit ? '' : ' inherited';
+    html += '<li>';
+    html += `<div class="tree-row${selectedPath===relPath?' selected':''}" data-name="${node.name}" data-path="${relPath}" data-root="${isRoot?1:0}">`;
+    if (!isRoot) {
+      html += `<span class="chev${isOpen?' open':''}">${hasChildren?'▸':''}</span>`;
+      html += `<span class="ficon">${iconSvg(eff.icon, eff.color, eff.detailColor, eff.badge)}</span>`;
+    } else {
+      html += `<span class="chev open">▸</span>`;
+    }
+    html += `<span class="fname${dirClass}">${node.name}</span></div>`;
+    if (hasChildren && isOpen) {
+      html += '<ul>';
+      for (const ch of node.children) walk(ch, isRoot ? null : eff, relPath, false);
+      html += '</ul>';
+    }
+    html += '</li>';
+  };
+  walk(TREE[0], null, '', true);
+  html += '</ul>';
+  treeEl.innerHTML = html;
+
+  treeEl.querySelectorAll('.tree-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      const path = row.dataset.path;
+      if (row.dataset.root === '1') return;
+      if (e.target.classList.contains('chev')) {
+        if (expanded.has(path)) expanded.delete(path); else expanded.add(path);
+        renderTree();
+        return;
+      }
+      selectedPath = path;
+      renderTree();
+    });
+    row.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const path = row.dataset.path;
+      if (row.dataset.root === '1') return;
+      selectedPath = path;
+      renderTree();
+      openCtxMenu(e.clientX, e.clientY, path);
+    });
+  });
+}
+
+/* ============================================================
+   Контекстное меню
+   ============================================================ */
+const ctxMenu = document.getElementById('ctxMenu');
+let ctxPath = null;
+function openCtxMenu(x, y, path){
+  ctxPath = path;
+  ctxMenu.classList.add('open');
+  const rect = ctxMenu.getBoundingClientRect();
+  const left = Math.min(x, window.innerWidth - rect.width - 8);
+  const top = Math.min(y, window.innerHeight - rect.height - 8);
+  ctxMenu.style.left = Math.max(4, left) + 'px';
+  ctxMenu.style.top = Math.max(4, top) + 'px';
+}
+function closeCtxMenu(){ ctxMenu.classList.remove('open'); }
+document.addEventListener('mousedown', (e) => { if (!ctxMenu.contains(e.target)) closeCtxMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCtxMenu(); const lo = document.getElementById('libOverlay'); if (lo && lo.classList.contains('open')) lo.classList.remove('open'); else { const ro = document.getElementById('rulesOverlay'); if (ro && ro.classList.contains('open')) ro.classList.remove('open'); else closePicker(); } } });
+window.addEventListener('blur', closeCtxMenu);
+
+document.getElementById('ctxOurItem').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const path = ctxPath;
+  closeCtxMenu();
+  if (path) openPicker(path);
+});
+
+/* ============================================================
+   Панель выбора
+   ============================================================ */
+const overlay = document.getElementById('overlay');
+let picker = {
+  path: null, folder: null,
+  color: '#689F38', icon: 'features', scope: 'global',
+  hue: 'green', existed: false, inheritedFrom: null, iconTab: 'builtin',
+  detailColor: null, colorTarget: 'folder', customMode: 'replace',
+  noInherit: false, inheritColor: null, preset: null
+};
+
+const $ = id => document.getElementById(id);
+
+function openPicker(path, preset){
+  const folder = path.split('/').pop();
+  const ownPath = findPathRule(path);
+  const ownP = findNameRule(projectRules, folder);
+  const ownG = findNameRule(globalRules, folder);
+  const own = preset ? preset.rule : (ownPath || ownP || ownG);
+  const parentEff = findParentEff(path);
+  const eff = own
+    ? { color: resolveColor(own.color), icon: own.icon || 'folder', detailColor: own.detailColor || null, badge: !!own.badge,
+        noInherit: !!own.noInherit, inheritColor: own.inheritColor || null }
+    : (parentEff ? { color: parentEff.inheritColor || parentEff.color, icon: 'folder', detailColor: null, badge: false, noInherit: false, inheritColor: null }
+      : { color: '#90A4AE', icon: 'folder', detailColor: null, badge: false, noInherit: false, inheritColor: null });
+
+  picker.preset = preset || null;
+  picker.path = path;
+  picker.folder = folder;
+  picker.color = (resolveColor(eff.color) || '#90A4AE').toUpperCase();
+  picker.icon = eff.icon || 'folder';
+  picker.detailColor = eff.detailColor ? resolveColor(eff.detailColor) : null;
+  picker.customMode = eff.badge ? 'badge' : 'replace';
+  picker.noInherit = !!eff.noInherit;
+  picker.inheritColor = eff.inheritColor ? resolveColor(eff.inheritColor) : null;
+  picker.colorTarget = 'folder';
+  picker.scope = preset ? preset.scope : (ownPath ? 'folder' : ownP ? 'project' : ownG ? 'global' : 'folder');
+  picker.existed = !!own;
+  picker.inheritedFrom = (!own && parentEff) ? parentEff.from : null;
+  picker.hue = hueOf(picker.color);
+  picker.iconTab = customIcons[picker.icon] ? 'custom' : 'builtin';
+
+  $('headName').textContent = path;
+  $('iconSearch').value = '';
+  buildHues();
+  syncPickerUI();
+  overlay.classList.add('open');
+}
+function closePicker(){ overlay.classList.remove('open'); }
+
+function hueOf(hex){
+  const h = resolveColor(hex) || '#90A4AE';
+  for (const hue of HUES) for (const sh of SHADES) if ((PALETTE[hue + '-' + sh] || '').toUpperCase() === h) return hue;
+  return null;
+}
+
+function activeColor(){
+  if (picker.colorTarget === 'detail') return picker.detailColor;
+  if (picker.colorTarget === 'sub') return picker.inheritColor || picker.color;
+  return picker.color;
+}
+function setActiveColor(hex){
+  const v = resolveColor(hex);
+  if (!v) return;
+  if (picker.colorTarget === 'detail') {
+    picker.detailColor = v;
+  } else if (picker.colorTarget === 'sub') {
+    picker.inheritColor = v;
+  } else {
+    picker.color = v;
+    picker.hue = hueOf(v) || picker.hue;
+  }
+  syncPickerUI();
+}
+function buildHues(){
+  const wrap = $('hues');
+  wrap.innerHTML = '';
+  const active = activeColor();
+  const activeHue = active ? hueOf(active) : null;
+  for (const hue of HUES) {
+    const b = document.createElement('button');
+    b.className = 'hue' + (activeHue === hue ? ' sel' : '');
+    b.style.background = PALETTE[hue + '-500'];
+    b.title = HUE_LABELS[hue] || hue;
+    b.addEventListener('click', () => setActiveColor(PALETTE[hue + '-500']));
+    wrap.appendChild(b);
+  }
+}
+function buildShades(){
+  const wrap = $('shades');
+  wrap.innerHTML = '';
+  const active = activeColor();
+  const activeHue = active ? hueOf(active) : null;
+  const rowHue = activeHue || picker.hue || 'blue';
+  for (const sh of SHADES) {
+    const hex = PALETTE[rowHue + '-' + sh];
+    const b = document.createElement('button');
+    b.className = 'shade' + (active && hex.toUpperCase() === active.toUpperCase() ? ' sel' : '');
+    b.style.background = hex;
+    b.title = rowHue + '-' + sh + '  ' + hex;
+    b.addEventListener('click', () => setActiveColor(hex));
+    wrap.appendChild(b);
+  }
+  const lbl = document.createElement('span');
+  lbl.className = 'shade-lbl';
+  lbl.textContent = rowHue + ' →';
+  wrap.insertBefore(lbl, wrap.firstChild);
+}
+
+function syncPickerUI(){
+  const hex = picker.color.toUpperCase();
+  const isCustomIcon = !!customIcons[picker.icon];
+  if (!isCustomIcon) picker.customMode = 'replace';
+  const asBadge = isCustomIcon && picker.customMode === 'badge';
+  const hasDetail = iconHasDetail(picker.icon, asBadge);
+  $('pvHotBadge').style.display = hasDetail ? '' : 'none';
+  if (picker.noInherit && picker.colorTarget === 'sub') picker.colorTarget = 'folder';
+  $('inheritOn').checked = !picker.noInherit;
+
+  // Способ использования своей иконки
+  const cmRow = $('customModeRow');
+  cmRow.style.display = isCustomIcon ? '' : 'none';
+  cmRow.querySelectorAll('.cm-btn').forEach(b => b.classList.toggle('active', b.dataset.cmode === picker.customMode));
+
+  // Переключатель «Красить: Папка / Значок на папке / Подпапки»
+  document.querySelectorAll('.ct-btn[data-target]').forEach(b => {
+    const target = b.dataset.target;
+    b.disabled = target === 'sub' ? picker.noInherit : false;
+    b.classList.toggle('active', target === picker.colorTarget);
+  });
+  $('ctNote').style.display = hasDetail ? 'none' : '';
+  $('detailAuto').style.display = picker.colorTarget === 'detail' ? '' : 'none';
+  $('detailAuto').classList.toggle('active', picker.colorTarget === 'detail' && !picker.detailColor);
+  $('subAuto').style.display = (picker.colorTarget === 'sub' && !!picker.inheritColor) ? '' : 'none';
+
+  const active = activeColor();
+  $('colorVal').textContent = active ? active.toUpperCase() : 'авто';
+  const pickedCustom = customIcons[picker.icon];
+  $('iconVal').textContent = pickedCustom ? pickedCustom.name : picker.icon;
+  $('hexInput').value = (picker.colorTarget === 'sub' && !picker.inheritColor) ? '' : (active || '');
+  $('hexInput').placeholder = picker.colorTarget === 'sub'
+    ? 'как у папки'
+    : ((picker.colorTarget === 'detail' && !picker.detailColor) ? 'авто' : '#RRGGBB');
+  $('hexInput').classList.remove('bad');
+  $('colorPicker').value = (active || picker.color).toLowerCase();
+
+  buildHues();
+  buildShades();
+  renderRecentColors();
+
+  // Большой предпросмотр
+  const svg = iconSvg(picker.icon, hex, picker.detailColor, asBadge);
+  $('pvBig').innerHTML = svg;
+  $('headIcon').innerHTML = svg;
+  $('pvName').textContent = picker.folder;
+  $('pvHex').textContent = (pickedCustom ? pickedCustom.name : picker.icon) + ' · ' + hex + (picker.detailColor ? ' / ' + picker.detailColor : '');
+  $('pvNote').textContent = picker.inheritedFrom
+    ? `Сейчас папка наследует цвет от «${picker.inheritedFrom}». Своё правило переопределит наследование.`
+    : (picker.existed ? 'У папки уже есть правило — изменения заменят его.' : '');
+
+  // Наследование в предпросмотре (для папок без детей — примерные строки)
+  const node = findNodeByPath(picker.path);
+  const kids = (node && node.children && node.children.length) ? node.children.map(c => c.name) : ['Вложенная папка', 'Ещё одна подпапка'];
+  $('pvInheritBlock').style.display = '';
+  const subColor = picker.noInherit ? '#90A4AE' : (picker.inheritColor || hex);
+  $('pvInherit').innerHTML =
+    `<div class="pv-row"><span class="i">${iconSvg(picker.icon, hex, picker.detailColor, asBadge)}</span><span class="n">${picker.folder}</span></div>` +
+    kids.slice(0, 3).map(n => `<div class="pv-row indent"><span class="i">${iconSvg('folder', subColor)}</span><span class="n">${n}</span></div>`).join('');
+
+  // Вкладка и сетка иконок
+  document.querySelectorAll('.icon-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === picker.iconTab));
+  $('iconSearch').placeholder = picker.iconTab === 'custom'
+    ? 'Поиск по своим иконкам…'
+    : 'Поиск иконки: features, core, database, docker…';
+  renderIconGrid();
+
+  // Область действия
+  document.querySelectorAll('input[name=scope]').forEach(r => {
+    r.checked = (r.value === picker.scope);
+    const card = r.closest('.scope-card');
+    if (card) card.classList.toggle('sel', r.checked);
+  });
+  $('scFolderPath').textContent = picker.path;
+  $('scProjectName').textContent = picker.folder;
+  const warn = picker.scope === 'folder' ? pathWarningFor(picker.path) : '';
+  $('scopeWarn').textContent = warn;
+  $('scopeWarn').style.display = warn ? '' : 'none';
+
+  const hasOwn = !!(findPathRule(picker.path) || findNameRule(projectRules, picker.folder) || findNameRule(globalRules, picker.folder));
+  $('removeBtn').style.display = hasOwn ? '' : 'none';
+}
+
+function renderIconGrid(){
+  const q = $('iconSearch').value.trim().toLowerCase();
+  const isCustomTab = picker.iconTab === 'custom';
+  const label = n => customIcons[n] ? customIcons[n].name : n;
+  const grid = $('iconGrid');
+  const cellHtml = (n, asBadge) =>
+    `<button class="icon-cell${n===picker.icon?' sel':''}" data-icon="${n}" title="${label(n)}">${iconSvg(n, picker.color, picker.detailColor, !!asBadge)}</button>`;
+
+  if (isCustomTab) {
+    const keys = Object.keys(customIcons);
+    if (keys.length === 0) {
+      grid.innerHTML = '<div class="icon-empty custom-empty"><div>Своих иконок пока нет</div><button type="button" class="btn ghost" id="emptyAddCustomBtn">Добавить иконку…</button></div>';
+      const addBtn = document.getElementById('emptyAddCustomBtn');
+      if (addBtn) addBtn.addEventListener('click', openLibrary);
+      return;
+    }
+    const filtered = q ? keys.filter(n => label(n).toLowerCase().includes(q)) : keys;
+    if (q && filtered.length === 0) {
+      grid.innerHTML = '<div class="icon-empty">Среди своих иконок ничего не найдено.</div>';
+      return;
+    }
+    grid.innerHTML = filtered.slice(0, 400)
+      .map(k => cellHtml(k, k === picker.icon && picker.customMode === 'badge'))
+      .join('');
+  } else {
+    const names = q ? ICON_NAMES.filter(n => n.toLowerCase().includes(q)) : ICON_NAMES;
+    const recentBuiltin = q ? [] : recentIcons.filter(k => !customIcons[k] && ICON_NAMES.includes(k));
+    const rest = recentBuiltin.length ? names.filter(n => !recentBuiltin.includes(n)) : names;
+    const shown = rest.slice(0, 400);
+    if (names.length === 0) {
+      grid.innerHTML = '<div class="icon-empty">Ничего не найдено — попробуй другое слово.</div>';
+      return;
+    }
+    let blocks = '';
+    if (recentBuiltin.length) {
+      blocks += '<div class="icon-group-title">Недавние</div>' + recentBuiltin.map(cellHtml).join('');
+      if (shown.length) blocks += '<div class="icon-group-title">Все иконки</div>';
+    }
+    blocks += shown.map(cellHtml).join('');
+    grid.innerHTML = blocks;
+  }
+  grid.querySelectorAll('.icon-cell').forEach(b => b.addEventListener('click', () => {
+    const wasCustom = !!customIcons[picker.icon];
+    picker.icon = b.dataset.icon;
+    const nowCustom = !!customIcons[picker.icon];
+    if (nowCustom && !wasCustom) picker.customMode = 'replace';
+    syncPickerUI();
+  }));
+}
+document.querySelectorAll('.cm-btn').forEach(b => b.addEventListener('click', () => {
+  picker.customMode = b.dataset.cmode;
+  syncPickerUI();
+}));
+
+/* --- события панели --- */
+$('iconSearch').addEventListener('input', renderIconGrid);
+document.querySelectorAll('.icon-tab').forEach(btn => btn.addEventListener('click', () => {
+  picker.iconTab = btn.dataset.tab;
+  syncPickerUI();
+}));
+function addCustomIconFile(file){
+  return new Promise((resolve) => {
+    const stem = file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '-').toLowerCase() || 'icon';
+    let key = 'custom:' + stem;
+    let i = 2;
+    while (customIcons[key]) key = 'custom:' + stem + '-' + (i++);
+    const reader = new FileReader();
+    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+      reader.onload = () => {
+        const svgText = String(reader.result);
+        customIcons[key] = { name: file.name, kind: 'svg', svg: svgText, keepColors: svgShouldPreserveColors(svgText) };
+        saveCustomIcons();
+        onLibraryChanged(key);
+        resolve(key);
+      };
+      reader.readAsText(file);
+    } else {
+      reader.onload = () => {
+        customIcons[key] = { name: file.name, kind: 'img', dataUrl: String(reader.result) };
+        saveCustomIcons();
+        onLibraryChanged(key);
+        resolve(key);
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+}
+
+function onLibraryChanged(newKey){
+  renderLibraryGrid();
+  if (overlay.classList.contains('open')) {
+    if (newKey) { picker.icon = newKey; picker.iconTab = 'custom'; }
+    syncPickerUI();
+  }
+}
+
+function renderLibraryGrid(){
+  const keys = Object.keys(customIcons);
+  const wrap = $('libGrid');
+  $('libEmpty').style.display = keys.length ? 'none' : '';
+  const libColor = picker.color || '#CCCCCC';
+  wrap.innerHTML = keys.map(key => {
+    const c = customIcons[key];
+    const modeBtn = c.kind === 'svg'
+      ? `<button type="button" class="lib-color-mode" data-key="${key}" title="Переключить перекраску SVG">${c.keepColors ? 'оригинальные цвета' : 'перекрашивать'}</button>`
+      : '';
+    return `<div class="lib-item">
+      <button type="button" class="lib-del" data-del="${key}" title="Удалить">×</button>
+      <div class="lib-ic">${iconSvg(key, libColor)}</div>
+      <div class="lib-name" title="${c.name}">${c.name}</div>
+      ${modeBtn}
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('.lib-del').forEach(btn => btn.addEventListener('click', () => {
+    const key = btn.dataset.del;
+    const c = customIcons[key];
+    const usedRules = [...globalRules, ...projectRules].filter(r => r.icon === key);
+    const ok = confirm(usedRules.length
+      ? `Иконка «${c ? c.name : key}» используется в ${usedRules.length} правилах. Удалить её и заменить в этих правилах на обычную папку?`
+      : `Удалить иконку «${c ? c.name : key}»?`);
+    if (!ok) return;
+    delete customIcons[key];
+    usedRules.forEach(r => { r.icon = 'folder'; delete r.badge; delete r.detailColor; });
+    saveCustomIcons();
+    iconCache.clear();
+    if (picker.icon === key) { picker.icon = 'folder'; picker.iconTab = 'builtin'; picker.customMode = 'replace'; }
+    renderLibraryGrid();
+    if (usedRules.length) renderAll();
+    if (overlay.classList.contains('open')) syncPickerUI();
+  }));
+  wrap.querySelectorAll('.lib-color-mode').forEach(btn => btn.addEventListener('click', () => {
+    const key = btn.dataset.key;
+    const c = customIcons[key];
+    if (!c) return;
+    c.keepColors = !c.keepColors;
+    saveCustomIcons();
+    iconCache.clear();
+    renderLibraryGrid();
+    renderAll();
+    if (overlay.classList.contains('open')) syncPickerUI();
+  }));
+}
+
+function openLibrary(){ renderLibraryGrid(); $('libOverlay').classList.add('open'); }
+function closeLibrary(){
+  $('libOverlay').classList.remove('open', 'dragging');
+  libDragDepth = 0;
+}
+
+$('customLibBtn').addEventListener('click', openLibrary);
+$('mainCustomLibBtn').addEventListener('click', openLibrary);
+$('libAddBtn').addEventListener('click', () => $('libFile').click());
+$('libFile').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) await addCustomIconFile(file);
+  e.target.value = '';
+});
+$('libCloseBtn').addEventListener('click', closeLibrary);
+$('libCloseX').addEventListener('click', closeLibrary);
+$('libOverlay').addEventListener('mousedown', (e) => { if (e.target === $('libOverlay')) closeLibrary(); });
+
+$('hexInput').addEventListener('input', (e) => {
+  const raw = e.target.value.trim();
+  if (/^#?[0-9a-fA-F]{6}$/.test(raw)) {
+    const v = resolveColor(raw);
+    if (v) {
+      $('hexInput').classList.remove('bad');
+      setActiveColor(v);
+      $('hexInput').focus();
+    }
+  } else {
+    $('hexInput').classList.toggle('bad', raw.length > 0 && !/^#?[0-9a-fA-F]{0,6}$/.test(raw));
+  }
+});
+$('hexInput').addEventListener('blur', () => {
+  const raw = $('hexInput').value.trim();
+  if (/^#?[0-9a-fA-F]{3}$/.test(raw)) {
+    const v = resolveColor(raw);
+    if (v) setActiveColor(v);
+  }
+  $('hexInput').value = (picker.colorTarget === 'sub' && !picker.inheritColor) ? '' : (activeColor() || '');
+  $('hexInput').classList.remove('bad');
+});
+$('hexInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('hexInput').blur(); });
+$('inheritOn').addEventListener('change', (e) => {
+  picker.noInherit = !e.target.checked;
+  if (picker.noInherit) {
+    picker.inheritColor = null;
+    if (picker.colorTarget === 'sub') picker.colorTarget = 'folder';
+  }
+  syncPickerUI();
+});
+$('subAuto').addEventListener('click', () => {
+  if (picker.colorTarget !== 'sub') return;
+  picker.inheritColor = null;
+  syncPickerUI();
+});
+$('colorPicker').addEventListener('input', (e) => setActiveColor(e.target.value));
+document.querySelectorAll('.ct-btn[data-target]').forEach(b => b.addEventListener('click', () => {
+  picker.colorTarget = b.dataset.target;
+  syncPickerUI();
+}));
+$('detailAuto').addEventListener('click', () => {
+  if (picker.colorTarget !== 'detail') return;
+  picker.detailColor = null;
+  syncPickerUI();
+});
+$('pvHotFolder').addEventListener('click', () => {
+  picker.colorTarget = 'folder';
+  syncPickerUI();
+});
+$('pvHotBadge').addEventListener('click', () => {
+  const asBadge = !!customIcons[picker.icon] && picker.customMode === 'badge';
+  if (!iconHasDetail(picker.icon, asBadge)) return;
+  picker.colorTarget = 'detail';
+  syncPickerUI();
+});
+document.querySelectorAll('input[name=scope]').forEach(r => r.addEventListener('change', () => {
+  picker.scope = r.value; syncPickerUI();
+}));
+document.querySelectorAll('.scope-card').forEach(card => card.addEventListener('click', () => {
+  const r = card.querySelector('input');
+  if (r) { picker.scope = r.value; syncPickerUI(); }
+}));
+$('cancelBtn').addEventListener('click', closePicker);
+$('closeX').addEventListener('click', closePicker);
+overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closePicker(); });
+
+$('applyBtn').addEventListener('click', () => {
+  const path = picker.path, name = picker.folder, k = name.toLowerCase();
+  const scopeLabel = picker.scope === 'folder'
+    ? `только папка ${path}`
+    : picker.scope === 'project'
+      ? `все папки «${name}» в этом проекте`
+      : 'во всех проектах';
+
+  const asBadge = !!customIcons[picker.icon] && picker.customMode === 'badge';
+  const hasDetailForRule = iconHasDetail(picker.icon, asBadge);
+  const ruleData = { name, icon: picker.icon, color: picker.color };
+  if (asBadge) ruleData.badge = true;
+  if (picker.detailColor && hasDetailForRule) ruleData.detailColor = picker.detailColor;
+  if (picker.noInherit) ruleData.noInherit = true;
+  if (picker.inheritColor && !picker.noInherit) ruleData.inheritColor = picker.inheritColor;
+
+  const preset = picker.preset;
+  if (preset && picker.scope === preset.scope) {
+    // редактируем именно выбранное правило, не трогая правила других областей
+    if (preset.scope === 'global') {
+      globalRules = globalRules.filter(r => r !== preset.rule);
+      globalRules.push(ruleData);
+    } else if (preset.scope === 'project') {
+      projectRules = projectRules.filter(r => r !== preset.rule);
+      projectRules.push(ruleData);
+    } else {
+      projectRules = projectRules.filter(r => r !== preset.rule);
+      projectRules.push({ ...ruleData, path });
+    }
+  } else {
+    // у папки может быть ровно одно её правило — прежнее path-правило убираем
+    projectRules = projectRules.filter(r => !(r.path && r.path.toLowerCase() === path.toLowerCase()));
+    if (picker.scope === 'folder') {
+      projectRules.push({ ...ruleData, path });
+    } else {
+      projectRules = projectRules.filter(r => !(!r.path && r.name.toLowerCase() === k));
+      globalRules = globalRules.filter(r => r.name.toLowerCase() !== k);
+      if (picker.scope === 'project') projectRules.push(ruleData); else globalRules.push(ruleData);
+    }
+  }
+  pushRecentColor(picker.color);
+  if (picker.detailColor) pushRecentColor(picker.detailColor);
+  pushRecentIcon(picker.icon);
+  closePicker();
+  renderAll();
+  const iconLabel = customIcons[picker.icon] ? customIcons[picker.icon].name : picker.icon;
+  showToast(`Правило сохранено: <b>${name}</b> → ${picker.color}, иконка <b>${iconLabel}</b> · ${scopeLabel}`);
+});
+
+$('removeBtn').addEventListener('click', () => {
+  const path = picker.path, name = picker.folder, k = name.toLowerCase();
+  const ownPath = findPathRule(path);
+  if (ownPath) {
+    projectRules = projectRules.filter(r => !(r.path && r.path.toLowerCase() === path.toLowerCase()));
+    showToast(`Правило только для папки <b>${path}</b> удалено`);
+  } else {
+    projectRules = projectRules.filter(r => !(!r.path && r.name.toLowerCase() === k));
+    globalRules = globalRules.filter(r => r.name.toLowerCase() !== k);
+    showToast(`Правило для <b>${name}</b> удалено — папка снова наследует цвет (если есть от кого)`);
+  }
+  closePicker();
+  renderAll();
+});
+
+/* ============================================================
+   Недавние цвета
+   ============================================================ */
+function renderRecentColors(){
+  const colors = recentColors.filter(c => resolveColor(c));
+  const row = $('recentColorsRow');
+  row.style.display = colors.length ? '' : 'none';
+  const wrap = $('recentColors');
+  wrap.innerHTML = colors.map(c =>
+    `<button type="button" class="recent-swatch" data-color="${c}" title="${c}" style="background:${c}"></button>`
+  ).join('');
+  wrap.querySelectorAll('.recent-swatch').forEach(b => b.addEventListener('click', () => setActiveColor(b.dataset.color)));
+}
+
+/* ============================================================
+   Менеджер правил
+   ============================================================ */
+function findPathByName(name){
+  const target = name.toLowerCase();
+  const walk = (node, parentPath) => {
+    for (const ch of node.children || []) {
+      const rel = parentPath ? parentPath + '/' + ch.name : ch.name;
+      if (ch.name.toLowerCase() === target) return rel;
+      const deeper = walk(ch, rel);
+      if (deeper) return deeper;
+    }
+    return null;
+  };
+  return walk(TREE[0], '');
+}
+function rulesWithSource(){
+  const list = [];
+  globalRules.forEach((r, idx) => list.push({ rule: r, scope: 'global', scopeLabel: 'Все проекты', key: 'g' + idx }));
+  projectRules.forEach((r, idx) => list.push({
+    rule: r, scope: r.path ? 'folder' : 'project',
+    scopeLabel: r.path ? 'Только эта папка' : 'Все папки в проекте', key: 'p' + idx
+  }));
+  return list;
+}
+function renderRulesTable(){
+  const list = rulesWithSource();
+  $('rulesEmpty').style.display = list.length ? 'none' : '';
+  $('rulesTable').style.display = list.length ? '' : 'none';
+  $('rulesTbody').innerHTML = list.map(item => {
+    const r = item.rule;
+    const color = resolveColor(r.color) || '#90A4AE';
+    const iconHtml = iconSvg(r.icon || 'folder', color, r.detailColor || null, !!r.badge);
+    const nameHtml = r.path
+      ? `${r.name} <span class="rules-scope">(${r.path})</span>`
+      : r.name;
+    const colorText = r.color + (r.detailColor ? ` / ${r.detailColor}` : '');
+    return `<tr>
+      <td><span class="rules-icon">${iconHtml}</span>${nameHtml}</td>
+      <td><span class="rules-swatch" style="background:${color}"></span>${colorText}</td>
+      <td>${customIcons[r.icon] ? customIcons[r.icon].name + (r.badge ? ' · значок' : '') : (r.icon || 'folder')}</td>
+      <td class="rules-scope">${item.scopeLabel}</td>
+      <td class="rules-actions">
+        <button class="rules-btn" data-edit="${item.key}">Изменить</button>
+        <button class="rules-btn del" data-del="${item.key}">Удалить</button>
+      </td>
+    </tr>`;
+  }).join('');
+  $('rulesTbody').querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => {
+    const item = list.find(x => x.key === btn.dataset.edit);
+    if (!item) return;
+    const r = item.rule;
+    const path = r.path || findPathByName(r.name);
+    if (!path) {
+      showToast(`Папка «${r.name}» не найдена в дереве прототипа — правило можно удалить или поправить в JSON`);
+      return;
+    }
+    closeRules();
+    openPicker(path, { rule: r, scope: item.scope });
+  }));
+  $('rulesTbody').querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+    const item = list.find(x => x.key === btn.dataset.del);
+    if (!item) return;
+    const r = item.rule;
+    if (item.scope === 'global') globalRules = globalRules.filter(x => x !== r);
+    else projectRules = projectRules.filter(x => x !== r);
+    renderAll();
+    renderRulesTable();
+    showToast(`Правило для <b>${r.name}</b> удалено`);
+  }));
+}
+function openRules(){
+  renderRulesTable();
+  $('rulesOverlay').classList.add('open');
+}
+function closeRules(){ $('rulesOverlay').classList.remove('open'); }
+
+$('rulesBtn').addEventListener('click', openRules);
+$('rulesCloseBtn').addEventListener('click', closeRules);
+$('rulesCloseX').addEventListener('click', closeRules);
+$('rulesOverlay').addEventListener('mousedown', (e) => { if (e.target === $('rulesOverlay')) closeRules(); });
+
+/* ============================================================
+   Экспорт / импорт своих иконок
+   ============================================================ */
+function exportCustomIcons(){
+  const payload = { version: 1, exportedAt: new Date().toISOString(), icons: customIcons };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'rainbow-custom-icons.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast(`Экспортировано своих иконок: <b>${Object.keys(customIcons).length}</b>`);
+}
+function importCustomIconsFromText(text){
+  let data;
+  try { data = JSON.parse(text); } catch (e) {
+    showToast('Не удалось прочитать файл: это не JSON');
+    return 0;
+  }
+  const imported = (data && typeof data === 'object' && data.icons && typeof data.icons === 'object') ? data.icons : data;
+  if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
+    showToast('В файле не найдено своих иконок');
+    return 0;
+  }
+  let count = 0;
+  let firstKey = null;
+  for (const [key, val] of Object.entries(imported)) {
+    if (!val || typeof val !== 'object') continue;
+    if (val.kind !== 'svg' && val.kind !== 'img') continue;
+    if (val.kind === 'svg' && typeof val.svg !== 'string') continue;
+    if (val.kind === 'img' && typeof val.dataUrl !== 'string') continue;
+    let newKey = key;
+    let n = 2;
+    while (customIcons[newKey]) { newKey = key + '-' + (n++); }
+    const item = { name: String(val.name || key), kind: val.kind };
+    if (val.kind === 'svg') {
+      item.svg = val.svg;
+      item.keepColors = typeof val.keepColors === 'boolean' ? val.keepColors : svgShouldPreserveColors(val.svg);
+    } else item.dataUrl = val.dataUrl;
+    customIcons[newKey] = item;
+    count++;
+    if (!firstKey) firstKey = newKey;
+  }
+  saveCustomIcons();
+  iconCache.clear();
+  renderLibraryGrid();
+  if (overlay.classList.contains('open')) {
+    if (firstKey) { picker.icon = firstKey; picker.iconTab = 'custom'; picker.customMode = 'replace'; }
+    syncPickerUI();
+  }
+  showToast(count ? `Импортировано своих иконок: <b>${count}</b>` : 'В файле не найдено своих иконок');
+  return count;
+}
+$('libExportBtn').addEventListener('click', exportCustomIcons);
+function readZipEntries(arrayBuffer){
+  const bytes = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('не найден конец ZIP-архива');
+  const total = dv.getUint16(eocd + 10, true);
+  const cdOffset = dv.getUint32(eocd + 16, true);
+  const entries = [];
+  let pos = cdOffset;
+  for (let n = 0; n < total; n++) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) throw new Error('повреждённая центральная директория ZIP');
+    const method = dv.getUint16(pos + 10, true);
+    const compSize = dv.getUint32(pos + 20, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const localOffset = dv.getUint32(pos + 42, true);
+    const name = new TextDecoder('utf-8').decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith('/')) continue;
+    if (dv.getUint32(localOffset, true) !== 0x04034b50) throw new Error('повреждённый заголовок файла в ZIP');
+    const lNameLen = dv.getUint16(localOffset + 26, true);
+    const lExtraLen = dv.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+    entries.push({ name, method, comp: bytes.subarray(dataStart, dataStart + compSize) });
+  }
+  return entries;
+}
+async function zipEntryBytes(entry){
+  if (entry.method === 0) return entry.comp;
+  if (entry.method === 8) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('браузер не поддерживает распаковку ZIP');
+    const stream = new Blob([entry.comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  throw new Error('неподдерживаемый метод сжатия ZIP: ' + entry.method);
+}
+function bytesToDataUrl(bytes, mime){
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+async function importZipArchive(arrayBuffer){
+  const entries = readZipEntries(arrayBuffer);
+  const valid = entries.filter(e => !e.name.startsWith('__MACOSX/') && !/(^|\/)\._/.test(e.name));
+  // 1) JSON-манифест внутри архива
+  const jsonEntry = valid.find(e => /\.json$/i.test(e.name));
+  if (jsonEntry) {
+    try {
+      const text = new TextDecoder('utf-8').decode(await zipEntryBytes(jsonEntry));
+      const parsed = JSON.parse(text);
+      const looksLikeIcons = parsed && (parsed.icons || Object.values(parsed).some(v => v && typeof v === 'object' && (v.kind === 'svg' || v.kind === 'img')));
+      if (looksLikeIcons) { return importCustomIconsFromText(text); }
+    } catch (e) { /* не манифест — попробуем картинки */ }
+  }
+  // 2) SVG/PNG файлы из архива
+  let count = 0;
+  let firstKey = null;
+  for (const e of valid) {
+    const baseName = e.name.split('/').pop();
+    const extMatch = baseName.match(/\.([^.]+)$/);
+    const low = extMatch ? extMatch[1].toLowerCase() : '';
+    if (low !== 'svg' && low !== 'png') continue;
+    const bytes = await zipEntryBytes(e);
+    const stem = baseName.replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]/gi, '-').toLowerCase() || 'icon';
+    let key = 'custom:' + stem;
+    let n = 2;
+    while (customIcons[key]) key = 'custom:' + stem + '-' + (n++);
+    if (low === 'svg') {
+      const svgText = new TextDecoder('utf-8').decode(bytes);
+      customIcons[key] = { name: baseName, kind: 'svg', svg: svgText, keepColors: svgShouldPreserveColors(svgText) };
+    } else {
+      customIcons[key] = { name: baseName, kind: 'img', dataUrl: bytesToDataUrl(bytes, 'image/png') };
+    }
+    count++;
+    if (!firstKey) firstKey = key;
+  }
+  if (!count) { showToast('В ZIP не найдено SVG/PNG или JSON своих иконок'); return 0; }
+  saveCustomIcons();
+  iconCache.clear();
+  renderLibraryGrid();
+  if (overlay.classList.contains('open')) {
+    if (firstKey) { picker.icon = firstKey; picker.iconTab = 'custom'; picker.customMode = 'replace'; }
+    syncPickerUI();
+  }
+  showToast(`Импортировано из ZIP: <b>${count}</b>`);
+  return count;
+}
+$('libImportBtn').addEventListener('click', () => $('libImportFile').click());
+$('libImportFile').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) {
+    const isZip = /\.zip$/i.test(file.name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
+    const reader = new FileReader();
+    if (isZip) {
+      reader.onload = () => {
+        importZipArchive(reader.result).catch(err => showToast('Не удалось прочитать ZIP: ' + (err && err.message ? err.message : err)));
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = () => importCustomIconsFromText(String(reader.result));
+      reader.readAsText(file);
+    }
+  }
+  e.target.value = '';
+});
+
+/* ============================================================
+   Drag & drop в «Свои иконки»
+   ============================================================ */
+let libDragDepth = 0;
+function dragHasFiles(e){
+  return !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+}
+async function importDroppedFile(file){
+  const name = file.name || '';
+  const low = name.toLowerCase();
+  const isZip = /\.zip$/i.test(low) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
+  const isJson = /\.json$/i.test(low) || file.type === 'application/json';
+  const isSvg = /\.svg$/i.test(low) || file.type === 'image/svg+xml';
+  const isPng = /\.png$/i.test(low) || file.type === 'image/png';
+  if (isZip) {
+    return await importZipArchive(await file.arrayBuffer());
+  } else if (isJson) {
+    if (/rules/i.test(low)) throw new Error('это файл правил, а не иконок');
+    return importCustomIconsFromText(await file.text());
+  } else if (isSvg || isPng) {
+    await addCustomIconFile(file);
+    return 1;
+  } else {
+    throw new Error('неподдерживаемый файл');
+  }
+}
+async function handleDroppedFiles(fileList){
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  let total = 0;
+  const failed = [];
+  for (const f of files) {
+    try {
+      const n = await importDroppedFile(f);
+      total += (typeof n === 'number' ? n : 0);
+    } catch (err) { failed.push((f.name || 'файл') + ': ' + (err && err.message ? err.message : err)); }
+  }
+  if (failed.length) showToast('Не удалось импортировать: ' + failed.join('; '));
+  else if (total > 0) showToast(`Добавлено иконок: <b>${total}</b>`);
+  else showToast('Файлы обработаны, но новых иконок не добавлено');
+}
+(function setupLibraryDrop(){
+  const el = document.getElementById('libOverlay');
+  if (!el) return;
+  el.addEventListener('dragenter', (e) => {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    libDragDepth++;
+    el.classList.add('dragging');
+  });
+  el.addEventListener('dragover', (e) => {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  el.addEventListener('dragleave', () => {
+    libDragDepth = Math.max(0, libDragDepth - 1);
+    if (libDragDepth === 0) el.classList.remove('dragging');
+  });
+  el.addEventListener('drop', (e) => {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    libDragDepth = 0;
+    el.classList.remove('dragging');
+    handleDroppedFiles(e.dataTransfer.files);
+  });
+})();
+
+/* ============================================================
+   Предупреждение о конфликте «Только эта папка»
+   ============================================================ */
+function treePaths(){
+  const out = [];
+  const walk = (node, parent) => {
+    for (const ch of node.children || []) {
+      const rel = parent ? parent + '/' + ch.name : ch.name;
+      out.push(rel);
+      walk(ch, rel);
+    }
+  };
+  walk(TREE[0], '');
+  return out;
+}
+function pathWarningFor(path){
+  const parts = path.split('/');
+  const name = parts[parts.length - 1];
+  const parent = parts.length >= 2 ? parts[parts.length - 2] : null;
+  const all = treePaths();
+  const samePair = all.filter(p => {
+    const pp = p.split('/');
+    const n = pp[pp.length - 1];
+    const par = pp.length >= 2 ? pp[pp.length - 2] : null;
+    return n === name && par === parent;
+  });
+  const warns = [];
+  if (parts.length > 2) {
+    warns.push('Путь глубже двух уровней: VS Code сопоставляет папку только по паре «родитель/имя», поэтому правило может задеть другие папки с таким же именем.');
+  }
+  if (samePair.length > 1) {
+    warns.push(`В проекте есть ещё папка с такой же парой «${parent ? parent + '/' : ''}${name}» — VS Code раскрасит обе.`);
+  }
+  return warns.join(' ');
+}
+
+/* ============================================================
+   Экспорт / импорт правил
+   ============================================================ */
+function exportRules(){
+  const payload = { version: 1, exportedAt: new Date().toISOString(), rules: globalRules, projectRules };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'rainbow-rules.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast(`Экспортировано правил: <b>${globalRules.length + projectRules.length}</b>`);
+}
+function mergeRuleBy(list, incoming, matchFn){
+  const idx = list.findIndex(r => matchFn(r, incoming));
+  if (idx >= 0) list[idx] = incoming; else list.push(incoming);
+}
+function importRulesFromText(text){
+  let data;
+  try { data = JSON.parse(text); } catch (e) {
+    showToast('Не удалось прочитать файл: это не JSON');
+    return;
+  }
+  const g = Array.isArray(data && data.rules) ? data.rules : (data && Array.isArray(data.globalRules) ? data.globalRules : null);
+  const p = Array.isArray(data && data.projectRules) ? data.projectRules : [];
+  if (!g && p.length === 0) { showToast('В файле не найдено правил'); return; }
+  let count = 0;
+  (g || []).forEach(r => {
+    if (!r || typeof r !== 'object' || !r.name || !r.color) return;
+    const clean = { ...r }; delete clean.path;
+    mergeRuleBy(globalRules, clean, (a, b) => a.name.toLowerCase() === b.name.toLowerCase());
+    count++;
+  });
+  p.forEach(r => {
+    if (!r || typeof r !== 'object' || !r.name || !r.color) return;
+    const clean = { ...r };
+    if (clean.path) mergeRuleBy(projectRules, clean, (a, b) => a.path && b.path && a.path.toLowerCase() === b.path.toLowerCase());
+    else mergeRuleBy(projectRules, clean, (a, b) => !a.path && !b.path && a.name.toLowerCase() === b.name.toLowerCase());
+    count++;
+  });
+  renderAll();
+  if ($('rulesOverlay').classList.contains('open')) renderRulesTable();
+  showToast(`Импортировано правил: <b>${count}</b>`);
+}
+$('rulesExportBtn').addEventListener('click', exportRules);
+$('rulesImportBtn').addEventListener('click', () => $('rulesImportFile').click());
+$('rulesImportFile').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = () => importRulesFromText(String(reader.result));
+    reader.readAsText(file);
+  }
+  e.target.value = '';
+});
+
+/* ============================================================
+   JSON-панель справа
+   ============================================================ */
+function prettyRules(rules){
+  if (rules.length === 0) return '[]';
+  return '[\n' + rules.map(r => {
+    const fields = [`"name": "${r.name}"`];
+    if (r.path) fields.push(`"path": "${r.path}"`);
+    fields.push(`"icon": "${r.icon}"`);
+    if (r.badge) fields.push(`"badge": true`);
+    fields.push(`"color": "${r.color}"`);
+    if (r.detailColor) fields.push(`"detailColor": "${r.detailColor}"`);
+    if (r.noInherit) fields.push(`"noInherit": true`);
+    if (r.inheritColor) fields.push(`"inheritColor": "${r.inheritColor}"`);
+    return '  { ' + fields.join(', ') + ' }';
+  }).join(',\n') + '\n]';
+}
+function renderJson(){
+  $('jsonGlobal').innerHTML = `<span class="key">"rainbowFolders.rules"</span>: ` + prettyRules(globalRules);
+  $('jsonProject').innerHTML = `<span class="key">"rainbowFolders.projectRules"</span>: ` + prettyRules(projectRules);
+}
+function renderAll(){
+  renderTree();
+  renderJson();
+  const ro = document.getElementById('rulesOverlay');
+  if (ro && ro.classList.contains('open')) renderRulesTable();
+}
+
+/* ============================================================
+   Toast и сброс
+   ============================================================ */
+let toastTimer = null;
+function showToast(html){
+  const t = $('toast');
+  t.innerHTML = html;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+$('resetBtn').addEventListener('click', () => {
+  globalRules = clone(DEFAULT_GLOBAL);
+  projectRules = [];
+  selectedPath = 'Features';
+  Object.keys(customIcons).forEach(k => delete customIcons[k]);
+  recentColors = [];
+  recentIcons = [];
+  try {
+    localStorage.removeItem('rainbowProtoCustomIcons');
+    localStorage.setItem('rainbowProtoRecentColors', '[]');
+    localStorage.setItem('rainbowProtoRecentIcons', '[]');
+  } catch (e) {}
+  closePicker();
+  closeLibrary();
+  closeRules();
+  renderAll();
+  showToast('Прототип сброшен: правила, свои иконки и недавние очищены');
+});
+
+/* --- старые названия в футере не мешают --- */
+renderAll();
+</script>
+
+<script nonce="__NONCE__">
+(function () {
+  const vscode = acquireVsCodeApi();
+  let started = false;
+  let realPaths = [];
+  let realChildren = {};
+
+  function post(msg) { vscode.postMessage(msg); }
+
+  // Сохранение своих иконок и недавних — в extension host
+  saveCustomIcons = function () { post({ type: 'customIconsChanged', customIcons }); };
+  saveRecent = function () { post({ type: 'recentsChanged', recentColors, recentIcons }); };
+
+  // Любое изменение правил (apply, удаление, импорт) — отправляем в host
+  const __origRenderAll = renderAll;
+  renderAll = function () {
+    __origRenderAll();
+    if (started) post({ type: 'rulesChanged', globalRules, projectRules });
+  };
+
+  // Экспорт файлов через диалог сохранения VS Code
+  exportCustomIcons = function () {
+    const payload = { version: 1, icons: customIcons };
+    post({ type: 'saveFile', filename: 'rainbow-custom-icons.json', content: JSON.stringify(payload, null, 2) });
+    showToast('Экспортировано своих иконок: <b>' + Object.keys(customIcons).length + '</b>');
+  };
+  exportRules = function () {
+    const payload = { version: 1, rules: globalRules, projectRules };
+    post({ type: 'saveFile', filename: 'rainbow-rules.json', content: JSON.stringify(payload, null, 2) });
+    showToast('Экспортировано правил: <b>' + (globalRules.length + projectRules.length) + '</b>');
+  };
+
+  // Реальные пути/дети проекта вместо демо-дерева
+  treePaths = function () { return realPaths; };
+  findPathByName = function (name) {
+    const t = String(name).toLowerCase();
+    const found = realPaths.find(function (p) { return p.split('/').pop().toLowerCase() === t; });
+    return found || null;
+  };
+  findNodeByPath = function (path) {
+    const kids = realChildren[path];
+    if (!kids) return null;
+    return { name: path.split('/').pop(), children: kids.map(function (n) { return { name: n }; }) };
+  };
+
+  // Автозакрытие панели, когда закрыты все окна
+  function checkAutoClose() {
+    setTimeout(function () {
+      if (!started) return;
+      const open = document.getElementById('overlay').classList.contains('open')
+        || document.getElementById('rulesOverlay').classList.contains('open')
+        || document.getElementById('libOverlay').classList.contains('open');
+      if (!open) post({ type: 'closePanel' });
+    }, 40);
+  }
+  const __origClosePicker = closePicker;
+  closePicker = function () { __origClosePicker(); checkAutoClose(); };
+  const __origCloseRules = closeRules;
+  closeRules = function () { __origCloseRules(); checkAutoClose(); };
+  const __origCloseLibrary = closeLibrary;
+  closeLibrary = function () { __origCloseLibrary(); checkAutoClose(); };
+
+  window.addEventListener('message', function (event) {
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'init') {
+      started = false;
+      globalRules = Array.isArray(msg.rules && msg.rules.global) ? msg.rules.global : [];
+      projectRules = Array.isArray(msg.rules && msg.rules.project) ? msg.rules.project : [];
+      Object.keys(customIcons).forEach(function (k) { delete customIcons[k]; });
+      Object.assign(customIcons, msg.customIcons || {});
+      recentColors = Array.isArray(msg.recentColors) ? msg.recentColors : [];
+      recentIcons = Array.isArray(msg.recentIcons) ? msg.recentIcons : [];
+      realPaths = Array.isArray(msg.workspacePaths) ? msg.workspacePaths : [];
+      realChildren = msg.childrenMap || {};
+      iconCache.clear();
+      renderAll();
+      started = true;
+      if (msg.mode === 'picker') {
+        openPicker(msg.path);
+        document.getElementById('headName').textContent = msg.path;
+      } else if (msg.mode === 'rules') {
+        openRules();
+      } else if (msg.mode === 'library') {
+        openLibrary();
+      }
+    }
+  });
+
+  post({ type: 'ready' });
+})();
+</script>
+
+</body>
+</html>
